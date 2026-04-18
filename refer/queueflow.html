@@ -1,0 +1,2156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>QueueFlow — Skip the Line</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<style>
+  /* ===========================
+     DESIGN TOKENS
+  =========================== */
+  :root {
+    --primary: #0058bc;
+    --primary-container: #0070eb;
+    --on-primary: #ffffff;
+    --secondary: #006e28;
+    --secondary-container: #6ffb85;
+    --on-secondary: #ffffff;
+    --on-secondary-container: #00732a;
+    --tertiary: #745b00;
+    --tertiary-container: #d0a600;
+    --tertiary-fixed-dim: #f1c100;
+    --on-tertiary: #ffffff;
+    --error: #ba1a1a;
+    --error-container: #ffdad6;
+    --surface: #fcf8fb;
+    --surface-dim: #dcd9dc;
+    --surface-bright: #fcf8fb;
+    --surface-variant: #e4e2e4;
+    --surface-container-lowest: #ffffff;
+    --surface-container-low: #f6f3f5;
+    --surface-container: #f0edef;
+    --surface-container-high: #eae7ea;
+    --surface-container-highest: #e4e2e4;
+    --on-surface: #1b1b1d;
+    --on-surface-variant: #414755;
+    --outline: #717786;
+    --outline-variant: #c1c6d7;
+    --inverse-surface: #303032;
+    --inverse-on-surface: #f3f0f2;
+    --surface-tint: #005bc1;
+    --radius-sm: 0.5rem;
+    --radius-md: 0.75rem;
+    --radius-lg: 1rem;
+    --radius-xl: 1.5rem;
+    --radius-full: 9999px;
+    --shadow-float: 0 12px 40px 0 rgba(27,27,29,0.04);
+    --shadow-card: 0 2px 16px 0 rgba(27,27,29,0.06);
+    --font: 'Inter', sans-serif;
+    --icon-font: 'Material Symbols Outlined';
+  }
+
+  /* ===========================
+     RESET & BASE
+  =========================== */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%; width: 100%;
+    background: var(--surface-container-low);
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  .icon {
+    font-family: var(--icon-font);
+    font-weight: 400;
+    font-style: normal;
+    font-size: 24px;
+    line-height: 1;
+    letter-spacing: normal;
+    text-transform: none;
+    display: inline-block;
+    white-space: nowrap;
+    word-wrap: normal;
+    direction: ltr;
+    font-feature-settings: 'liga';
+    -webkit-font-feature-settings: 'liga';
+    -webkit-font-smoothing: antialiased;
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    vertical-align: middle;
+    user-select: none;
+  }
+  .icon-filled { font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+
+  /* ===========================
+     PHONE WRAPPER
+  =========================== */
+  #app-shell {
+    position: fixed; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #e8edf8 0%, #f0edef 100%);
+  }
+  #phone {
+    position: relative;
+    width: 100%; height: 100%;
+    max-width: 430px; max-height: 932px;
+    background: var(--surface);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+    box-shadow: 0 32px 80px rgba(0,0,0,0.18);
+    border-radius: 0;
+  }
+  @media (min-width: 500px) {
+    #phone { border-radius: 40px; }
+  }
+
+  /* ===========================
+     PAGE SYSTEM
+  =========================== */
+  .page {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    background: var(--surface);
+    overflow: hidden;
+    opacity: 0;
+    transform: translateX(100%);
+    transition: opacity 0.28s cubic-bezier(0.4,0,0.2,1), transform 0.28s cubic-bezier(0.4,0,0.2,1);
+    pointer-events: none;
+    z-index: 1;
+  }
+  .page.active {
+    opacity: 1;
+    transform: translateX(0);
+    pointer-events: all;
+    z-index: 2;
+  }
+  .page.slide-back {
+    transform: translateX(-30%);
+    opacity: 0;
+  }
+  .page-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; }
+  .page-scroll::-webkit-scrollbar { display: none; }
+
+  /* ===========================
+     TYPOGRAPHY
+  =========================== */
+  .display-lg { font-size: 3.5rem; font-weight: 800; line-height: 1; letter-spacing: -0.02em; }
+  .display-md { font-size: 2.5rem; font-weight: 800; line-height: 1; letter-spacing: -0.02em; }
+  .headline-md { font-size: 1.75rem; font-weight: 700; line-height: 1.2; }
+  .headline-sm { font-size: 1.375rem; font-weight: 600; line-height: 1.3; }
+  .title-lg { font-size: 1.125rem; font-weight: 600; }
+  .body-lg { font-size: 1rem; font-weight: 400; line-height: 1.5; }
+  .body-md { font-size: 0.875rem; font-weight: 400; line-height: 1.5; }
+  .label-md { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+  .label-sm { font-size: 0.65rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+
+  /* ===========================
+     COLOURS (helpers)
+  =========================== */
+  .c-primary { color: var(--primary); }
+  .c-secondary { color: var(--secondary); }
+  .c-tertiary { color: var(--tertiary); }
+  .c-on-surface { color: var(--on-surface); }
+  .c-on-surface-variant { color: var(--on-surface-variant); }
+  .c-error { color: var(--error); }
+  .bg-primary { background: var(--primary); }
+  .bg-surface { background: var(--surface); }
+  .bg-container-low { background: var(--surface-container-low); }
+  .bg-container { background: var(--surface-container); }
+  .bg-container-high { background: var(--surface-container-high); }
+  .bg-white { background: var(--surface-container-lowest); }
+  .bg-secondary-container { background: var(--secondary-container); }
+  .bg-tertiary-fixed-dim { background: var(--tertiary-fixed-dim); }
+
+  /* ===========================
+     COMPONENTS
+  =========================== */
+
+  /* --- Buttons --- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 14px 24px;
+    border-radius: var(--radius-full);
+    font-family: var(--font);
+    font-size: 1rem; font-weight: 600;
+    border: none; cursor: pointer;
+    transition: transform 0.12s, box-shadow 0.12s, opacity 0.12s;
+    white-space: nowrap;
+  }
+  .btn:active { transform: scale(0.96); }
+  .btn-primary {
+    background: linear-gradient(180deg, var(--primary-container), var(--primary));
+    color: var(--on-primary);
+    box-shadow: var(--shadow-float);
+  }
+  .btn-primary:hover { opacity: 0.92; }
+  .btn-secondary {
+    background: var(--secondary-container);
+    color: var(--on-secondary-container);
+  }
+  .btn-ghost {
+    background: transparent;
+    color: var(--primary);
+  }
+  .btn-surface {
+    background: var(--surface-container-lowest);
+    color: var(--on-surface);
+    box-shadow: var(--shadow-card);
+  }
+  .btn-danger {
+    background: var(--error-container);
+    color: var(--error);
+  }
+  .btn-full { width: 100%; }
+  .btn-sm { padding: 9px 18px; font-size: 0.85rem; }
+
+  /* --- Cards --- */
+  .card {
+    background: var(--surface-container-lowest);
+    border-radius: var(--radius-xl);
+    padding: 20px;
+    box-shadow: var(--shadow-card);
+  }
+  .card-inset {
+    background: var(--surface-container);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+  }
+
+  /* --- Status chips --- */
+  .chip {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 4px 10px;
+    border-radius: var(--radius-full);
+    font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+  }
+  .chip-active { background: var(--secondary-container); color: var(--on-secondary-container); }
+  .chip-waiting { background: var(--tertiary-fixed-dim); color: #4f3d00; }
+  .chip-ready { background: #e8f5e9; color: #006e28; }
+  .chip-cancelled { background: var(--error-container); color: var(--error); }
+  .chip-primary { background: rgba(0,88,188,0.1); color: var(--primary); }
+  .chip-vip { background: linear-gradient(135deg,#ffeaa7,#fdcb6e); color: #4a3800; }
+
+  /* --- Live pulse dot --- */
+  .live-dot {
+    display: inline-block;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--secondary);
+    box-shadow: 0 0 0 0 rgba(0,110,40,0.4);
+    animation: pulse 2s infinite;
+    flex-shrink: 0;
+  }
+  @keyframes pulse {
+    0%   { box-shadow: 0 0 0 0 rgba(0,110,40,0.4); }
+    70%  { box-shadow: 0 0 0 8px rgba(0,110,40,0); }
+    100% { box-shadow: 0 0 0 0 rgba(0,110,40,0); }
+  }
+
+  /* --- Top bar --- */
+  .topbar {
+    display: flex; align-items: center; padding: 16px 20px 12px;
+    background: var(--surface);
+    gap: 12px; flex-shrink: 0;
+  }
+  .topbar-title { font-size: 1.125rem; font-weight: 700; color: var(--on-surface); flex: 1; }
+  .icon-btn {
+    width: 40px; height: 40px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: var(--radius-full);
+    background: transparent;
+    border: none; cursor: pointer;
+    color: var(--on-surface-variant);
+    transition: background 0.15s;
+  }
+  .icon-btn:hover { background: var(--surface-container-low); }
+
+  /* --- Bottom nav --- */
+  .bottom-nav {
+    display: flex; align-items: center;
+    background: var(--surface-container-lowest);
+    padding: 8px 0 16px;
+    flex-shrink: 0;
+    border-top: none;
+  }
+  .nav-item {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    gap: 4px; padding: 6px 0;
+    cursor: pointer; border: none; background: transparent;
+    transition: color 0.15s;
+    color: var(--on-surface-variant);
+    font-family: var(--font);
+  }
+  .nav-item span:first-child { font-size: 24px; }
+  .nav-item .nav-label { font-size: 0.65rem; font-weight: 600; letter-spacing: 0.04em; }
+  .nav-item.active { color: var(--primary); }
+  .nav-item.active .nav-pill {
+    background: rgba(0,88,188,0.1);
+    border-radius: var(--radius-full);
+    padding: 4px 18px;
+  }
+  .nav-badge {
+    position: absolute; top: -2px; right: -2px;
+    width: 8px; height: 8px;
+    background: var(--error);
+    border-radius: 50%;
+    border: 1.5px solid var(--surface-container-lowest);
+  }
+  .nav-icon-wrap { position: relative; }
+
+  /* --- Owner nav --- */
+  .owner-nav {
+    display: flex; background: var(--surface-container-lowest);
+    border-bottom: 2px solid var(--surface-container-low);
+    padding: 0 4px;
+    flex-shrink: 0;
+  }
+  .owner-tab {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 10px 4px 8px;
+    cursor: pointer; border: none; background: transparent;
+    font-family: var(--font); font-size: 0.65rem; font-weight: 700;
+    letter-spacing: 0.05em; text-transform: uppercase;
+    color: var(--on-surface-variant);
+    transition: color 0.15s;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+  }
+  .owner-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+  /* --- Inputs --- */
+  .input-wrap { display: flex; flex-direction: column; gap: 6px; }
+  .input-label { font-size: 0.75rem; font-weight: 600; color: var(--on-surface-variant); letter-spacing: 0.04em; text-transform: uppercase; }
+  .input {
+    width: 100%; padding: 14px 16px;
+    background: rgba(228,226,228,0.1);
+    border-radius: var(--radius-md);
+    border: 2px solid transparent;
+    font-family: var(--font); font-size: 0.95rem; color: var(--on-surface);
+    outline: none; transition: border-color 0.15s, background 0.15s;
+    background-color: var(--surface-container-high);
+  }
+  .input:focus {
+    background: var(--surface-container-lowest);
+    border-color: var(--primary);
+  }
+  .input::placeholder { color: var(--outline); }
+
+  /* --- Divider --- */
+  .divider { height: 1px; background: var(--surface-container-high); margin: 0; }
+
+  /* --- Section header --- */
+  .section-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .section-header h3 { font-size: 1rem; font-weight: 700; color: var(--on-surface); }
+  .section-header a { font-size: 0.8rem; font-weight: 600; color: var(--primary); cursor: pointer; }
+
+  /* --- Progress bar --- */
+  .progress-track {
+    height: 6px; background: var(--surface-container-high); border-radius: var(--radius-full);
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; border-radius: var(--radius-full);
+    background: linear-gradient(90deg, var(--primary-container), var(--primary));
+    transition: width 1s ease;
+  }
+
+  /* ===========================
+     SPECIFIC PAGE STYLES
+  =========================== */
+
+  /* --- Onboarding --- */
+  #page-onboarding {
+    background: linear-gradient(160deg, #0058bc 0%, #0070eb 60%, #0047a8 100%);
+  }
+  .onboard-hero {
+    flex: 1;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 48px 32px 0;
+    text-align: center;
+  }
+  .onboard-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 8px 20px; border-radius: var(--radius-full);
+    background: rgba(255,255,255,0.15);
+    backdrop-filter: blur(20px);
+    color: white; font-size: 0.85rem; font-weight: 600;
+    margin-bottom: 32px;
+  }
+  .onboard-number {
+    font-size: 7rem; font-weight: 900; color: white;
+    letter-spacing: -0.04em; line-height: 1;
+    text-shadow: 0 8px 32px rgba(0,0,0,0.2);
+  }
+  .onboard-number sup { font-size: 2rem; font-weight: 700; }
+  .onboard-title {
+    font-size: 2rem; font-weight: 800; color: white;
+    line-height: 1.15; margin: 16px 0 12px;
+  }
+  .onboard-sub { font-size: 0.95rem; color: rgba(255,255,255,0.7); line-height: 1.6; }
+  .onboard-features {
+    display: flex; flex-direction: column; gap: 16px;
+    padding: 0 24px; margin: 32px 0;
+  }
+  .onboard-feature {
+    display: flex; align-items: flex-start; gap: 16px;
+    background: rgba(255,255,255,0.1);
+    backdrop-filter: blur(10px);
+    border-radius: var(--radius-xl);
+    padding: 16px;
+  }
+  .onboard-feature-icon {
+    width: 44px; height: 44px; border-radius: var(--radius-md);
+    background: rgba(255,255,255,0.2);
+    display: flex; align-items: center; justify-content: center;
+    color: white; flex-shrink: 0;
+  }
+  .onboard-feature h4 { font-size: 0.9rem; font-weight: 700; color: white; margin-bottom: 2px; }
+  .onboard-feature p { font-size: 0.78rem; color: rgba(255,255,255,0.65); line-height: 1.4; }
+  .onboard-cta {
+    padding: 24px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .onboard-cta .btn-primary { background: white; color: var(--primary); font-size: 1rem; padding: 16px; }
+  .onboard-cta .btn-ghost { color: rgba(255,255,255,0.8); }
+  .onboard-stat {
+    text-align: center;
+    font-size: 0.78rem; color: rgba(255,255,255,0.5);
+    padding-bottom: 8px;
+  }
+
+  /* --- Login --- */
+  #page-login {
+    background: var(--surface);
+  }
+  .login-gradient {
+    height: 200px; flex-shrink: 0;
+    background: linear-gradient(160deg, #0058bc 0%, #0070eb 100%);
+    display: flex; align-items: flex-end; padding: 28px 28px;
+  }
+  .login-logo { display: flex; align-items: center; gap: 10px; }
+  .login-logo-icon {
+    width: 42px; height: 42px; border-radius: var(--radius-md);
+    background: rgba(255,255,255,0.2);
+    display: flex; align-items: center; justify-content: center;
+    color: white;
+  }
+  .login-logo h1 { font-size: 1.5rem; font-weight: 800; color: white; }
+  .login-logo p { font-size: 0.75rem; color: rgba(255,255,255,0.7); }
+  .login-tabs {
+    display: flex;
+    margin: 24px 24px 0;
+    background: var(--surface-container-high);
+    border-radius: var(--radius-full);
+    padding: 4px;
+  }
+  .login-tab {
+    flex: 1; padding: 10px; text-align: center;
+    font-size: 0.875rem; font-weight: 600;
+    border-radius: var(--radius-full);
+    cursor: pointer; border: none; background: transparent;
+    color: var(--on-surface-variant);
+    transition: all 0.2s;
+    font-family: var(--font);
+  }
+  .login-tab.active { background: var(--surface-container-lowest); color: var(--primary); box-shadow: var(--shadow-card); }
+  .login-form { padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+  .phone-input-wrap { display: flex; gap: 8px; }
+  .phone-prefix {
+    padding: 14px 12px;
+    background: var(--surface-container-high);
+    border-radius: var(--radius-md);
+    border: 2px solid transparent;
+    font-family: var(--font); font-size: 0.9rem; font-weight: 600;
+    color: var(--on-surface); cursor: pointer;
+    white-space: nowrap;
+  }
+  .login-divider { display: flex; align-items: center; gap: 12px; }
+  .login-divider span { font-size: 0.75rem; color: var(--outline); font-weight: 500; }
+  .login-divider::before, .login-divider::after {
+    content: ''; flex: 1; height: 1px; background: var(--surface-container-high);
+  }
+  .btn-google {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    padding: 14px; border-radius: var(--radius-full);
+    background: var(--surface-container-lowest); color: var(--on-surface);
+    border: none; cursor: pointer; font-family: var(--font);
+    font-size: 0.9rem; font-weight: 600;
+    box-shadow: var(--shadow-card);
+    transition: transform 0.12s;
+  }
+  .btn-google:active { transform: scale(0.97); }
+  .google-icon { width: 20px; height: 20px; }
+
+  /* --- User Home --- */
+  .home-header {
+    background: linear-gradient(160deg, #0058bc 0%, #0070eb 100%);
+    padding: 20px 24px 32px;
+    border-radius: 0 0 32px 32px;
+    flex-shrink: 0;
+  }
+  .home-header-row { display: flex; align-items: center; justify-content: space-between; }
+  .home-greeting p { font-size: 0.75rem; color: rgba(255,255,255,0.65); font-weight: 500; }
+  .home-greeting h2 { font-size: 1.375rem; font-weight: 700; color: white; }
+  .home-notif-btn {
+    width: 40px; height: 40px; border-radius: var(--radius-full);
+    background: rgba(255,255,255,0.15);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; border: none; color: white; position: relative;
+  }
+  .home-location {
+    display: flex; align-items: center; gap: 6px;
+    margin-top: 16px;
+    background: rgba(255,255,255,0.12);
+    border-radius: var(--radius-full);
+    padding: 8px 14px; width: fit-content;
+  }
+  .home-location span { font-size: 0.78rem; color: rgba(255,255,255,0.85); font-weight: 500; }
+  .home-location .icon { font-size: 16px; color: rgba(255,255,255,0.7); }
+  .home-content { padding: 20px; display: flex; flex-direction: column; gap: 20px; }
+
+  /* Scan CTA */
+  .scan-cta {
+    border-radius: var(--radius-xl);
+    background: linear-gradient(135deg, var(--primary-container), var(--primary));
+    padding: 20px;
+    display: flex; align-items: center; justify-content: space-between;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(0,88,188,0.3);
+    transition: transform 0.15s;
+  }
+  .scan-cta:active { transform: scale(0.98); }
+  .scan-cta h3 { font-size: 1rem; font-weight: 700; color: white; margin-bottom: 2px; }
+  .scan-cta p { font-size: 0.78rem; color: rgba(255,255,255,0.7); }
+  .scan-cta-icon {
+    width: 52px; height: 52px;
+    background: rgba(255,255,255,0.2);
+    border-radius: var(--radius-lg);
+    display: flex; align-items: center; justify-content: center;
+    color: white; flex-shrink: 0;
+  }
+  .scan-cta-icon .icon { font-size: 28px; }
+
+  /* My queue quick card */
+  .queue-quick-card {
+    background: var(--surface-container-lowest);
+    border-radius: var(--radius-xl);
+    padding: 16px 18px;
+    display: flex; align-items: center; gap: 14px;
+    cursor: pointer;
+    box-shadow: var(--shadow-card);
+    transition: transform 0.12s;
+  }
+  .queue-quick-card:active { transform: scale(0.98); }
+  .queue-pos-bubble {
+    width: 48px; height: 48px; border-radius: var(--radius-md);
+    background: linear-gradient(135deg, var(--primary-container), var(--primary));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.25rem; font-weight: 800; color: white; flex-shrink: 0;
+  }
+  .queue-quick-info { flex: 1; }
+  .queue-quick-info h4 { font-size: 0.875rem; font-weight: 700; color: var(--on-surface); margin-bottom: 2px; }
+  .queue-quick-info p { font-size: 0.75rem; color: var(--on-surface-variant); }
+
+  /* Stall list */
+  .stall-list { display: flex; flex-direction: column; gap: 10px; }
+  .stall-card {
+    background: var(--surface-container-lowest);
+    border-radius: var(--radius-xl);
+    padding: 16px 18px;
+    display: flex; align-items: center; gap: 14px;
+    box-shadow: var(--shadow-card);
+    cursor: pointer;
+    transition: transform 0.12s;
+  }
+  .stall-card:active { transform: scale(0.98); }
+  .stall-avatar {
+    width: 52px; height: 52px; border-radius: var(--radius-md);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; font-size: 22px;
+  }
+  .stall-info { flex: 1; }
+  .stall-info h4 { font-size: 0.9rem; font-weight: 700; color: var(--on-surface); margin-bottom: 2px; }
+  .stall-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+  .stall-wait { font-size: 0.75rem; font-weight: 700; color: var(--on-surface-variant); display: flex; align-items: center; gap: 3px; }
+  .stall-wait .icon { font-size: 14px; }
+  .stall-join { flex-shrink: 0; }
+
+  /* --- Scan QR --- */
+  #page-scan {
+    background: #0d0d14;
+  }
+  .scan-topbar { display: flex; align-items: center; padding: 20px; color: white; gap: 12px; }
+  .scan-topbar-title { flex: 1; font-size: 1rem; font-weight: 700; color: white; }
+  .scan-viewfinder {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    flex-direction: column; padding: 0 32px;
+  }
+  .scan-frame-wrap { position: relative; width: 220px; height: 220px; margin: 0 auto 32px; }
+  .scan-frame {
+    width: 220px; height: 220px;
+    border-radius: 24px;
+    background: rgba(255,255,255,0.04);
+    position: relative; overflow: hidden;
+  }
+  .scan-corner {
+    position: absolute; width: 32px; height: 32px;
+    border-color: var(--primary-container);
+    border-style: solid;
+  }
+  .scan-corner.tl { top: 0; left: 0; border-width: 3px 0 0 3px; border-radius: 8px 0 0 0; }
+  .scan-corner.tr { top: 0; right: 0; border-width: 3px 3px 0 0; border-radius: 0 8px 0 0; }
+  .scan-corner.bl { bottom: 0; left: 0; border-width: 0 0 3px 3px; border-radius: 0 0 0 8px; }
+  .scan-corner.br { bottom: 0; right: 0; border-width: 0 3px 3px 0; border-radius: 0 0 8px 0; }
+  .scan-line {
+    position: absolute; left: 8px; right: 8px; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--primary-container), transparent);
+    border-radius: 1px;
+    animation: scanAnim 2.5s ease-in-out infinite;
+  }
+  @keyframes scanAnim {
+    0%, 100% { top: 10%; opacity: 0; }
+    5%, 95%  { opacity: 1; }
+    50%      { top: 88%; }
+  }
+  .scan-label { color: rgba(255,255,255,0.6); font-size: 0.85rem; text-align: center; margin-top: -16px; }
+  .scan-actions {
+    display: flex; gap: 12px; padding: 0 24px; margin-top: 16px;
+  }
+  .scan-action-btn {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px;
+    padding: 14px; border-radius: var(--radius-xl);
+    background: rgba(255,255,255,0.07);
+    border: none; cursor: pointer; color: white;
+    font-family: var(--font); font-size: 0.72rem; font-weight: 600;
+    letter-spacing: 0.04em; text-transform: uppercase;
+    transition: background 0.15s;
+  }
+  .scan-action-btn:hover { background: rgba(255,255,255,0.12); }
+  .scan-nearby {
+    margin: 24px 20px;
+    background: rgba(255,255,255,0.07);
+    border-radius: var(--radius-xl);
+    padding: 16px;
+  }
+  .scan-nearby-label { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255,255,255,0.4); margin-bottom: 12px; }
+  .scan-nearby-card {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .scan-nearby-icon {
+    width: 44px; height: 44px; border-radius: var(--radius-md);
+    background: rgba(255,255,255,0.1);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+  .scan-nearby-info { flex: 1; }
+  .scan-nearby-info h4 { font-size: 0.9rem; font-weight: 700; color: white; }
+  .scan-nearby-info p { font-size: 0.75rem; color: rgba(255,255,255,0.5); }
+
+  /* --- Queue Status --- */
+  .status-header {
+    background: var(--surface-container-lowest);
+    padding: 20px 20px 24px;
+    text-align: center;
+    border-radius: 0 0 var(--radius-xl) var(--radius-xl);
+    box-shadow: var(--shadow-card);
+  }
+  .status-live { display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 12px; }
+  .status-live span { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--secondary); }
+  .status-location { font-size: 0.8rem; color: var(--on-surface-variant); margin-bottom: 16px; display: flex; align-items: center; justify-content: center; gap: 4px; }
+  .status-position-ring {
+    width: 140px; height: 140px; border-radius: 50%;
+    background: linear-gradient(160deg, var(--primary-container), var(--primary));
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 12px;
+    box-shadow: 0 0 0 8px rgba(0,88,188,0.1), 0 16px 40px rgba(0,88,188,0.25);
+    position: relative;
+  }
+  .status-position-inner {
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .status-position-label { font-size: 0.6rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(255,255,255,0.7); }
+  .status-position-num { font-size: 3.5rem; font-weight: 900; color: white; line-height: 1; }
+  .status-wait { font-size: 0.95rem; font-weight: 600; color: var(--on-surface-variant); }
+  .status-stats-row { display: flex; gap: 10px; padding: 16px; }
+  .status-stat-card {
+    flex: 1; background: var(--surface-container-lowest); border-radius: var(--radius-xl); padding: 16px 12px; text-align: center;
+    box-shadow: var(--shadow-card);
+  }
+  .status-stat-num { font-size: 1.5rem; font-weight: 800; color: var(--on-surface); }
+  .status-stat-label { font-size: 0.65rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--on-surface-variant); margin-top: 2px; }
+  .status-progress-card { margin: 0 16px; background: var(--surface-container-lowest); border-radius: var(--radius-xl); padding: 20px; box-shadow: var(--shadow-card); }
+  .status-progress-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .status-actions { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+
+  /* --- My Queues --- */
+  .tabs-row {
+    display: flex; margin: 0 20px;
+    background: var(--surface-container-high);
+    border-radius: var(--radius-full);
+    padding: 3px;
+  }
+  .tab-btn {
+    flex: 1; padding: 9px; text-align: center;
+    font-size: 0.82rem; font-weight: 600;
+    border-radius: var(--radius-full);
+    cursor: pointer; border: none; background: transparent;
+    color: var(--on-surface-variant);
+    transition: all 0.2s;
+    font-family: var(--font);
+  }
+  .tab-btn.active { background: var(--surface-container-lowest); color: var(--primary); box-shadow: var(--shadow-card); }
+  .queue-active-card {
+    margin: 16px 20px;
+    background: linear-gradient(135deg, #0047a8, #0070eb);
+    border-radius: var(--radius-xl);
+    padding: 20px;
+    box-shadow: 0 8px 28px rgba(0,88,188,0.3);
+  }
+  .queue-active-card h3 { font-size: 1.1rem; font-weight: 700; color: white; margin-bottom: 4px; }
+  .queue-active-card p { font-size: 0.78rem; color: rgba(255,255,255,0.65); margin-bottom: 16px; }
+  .queue-stats { display: flex; gap: 12px; margin-bottom: 16px; }
+  .queue-stat { flex: 1; background: rgba(255,255,255,0.12); border-radius: var(--radius-md); padding: 12px; text-align: center; }
+  .queue-stat .num { font-size: 1.5rem; font-weight: 800; color: white; line-height: 1; }
+  .queue-stat .lbl { font-size: 0.6rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255,255,255,0.6); margin-top: 2px; }
+  .history-list { padding: 0 20px 20px; display: flex; flex-direction: column; gap: 10px; }
+  .history-item {
+    background: var(--surface-container-lowest);
+    border-radius: var(--radius-xl);
+    padding: 16px; display: flex; align-items: center; gap: 14px;
+    box-shadow: var(--shadow-card);
+    cursor: pointer;
+  }
+  .history-icon {
+    width: 44px; height: 44px; border-radius: var(--radius-md);
+    background: var(--surface-container-low);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+  }
+  .history-info { flex: 1; }
+  .history-info h4 { font-size: 0.875rem; font-weight: 700; color: var(--on-surface); }
+  .history-info p { font-size: 0.72rem; color: var(--on-surface-variant); margin-top: 2px; }
+
+  /* --- Notifications --- */
+  .notif-hero {
+    background: linear-gradient(135deg, #e8f0fb, #d0e4ff);
+    margin: 16px 20px;
+    border-radius: var(--radius-xl);
+    padding: 18px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .notif-hero-icon {
+    width: 52px; height: 52px; border-radius: var(--radius-md);
+    background: var(--primary); display: flex; align-items: center; justify-content: center;
+    color: white; flex-shrink: 0;
+    box-shadow: 0 8px 24px rgba(0,88,188,0.3);
+  }
+  .notif-hero h3 { font-size: 1rem; font-weight: 700; color: var(--primary); }
+  .notif-hero p { font-size: 0.78rem; color: var(--on-surface-variant); margin-top: 2px; }
+  .notif-list { padding: 0 20px; display: flex; flex-direction: column; gap: 10px; }
+  .notif-item {
+    background: var(--surface-container-lowest);
+    border-radius: var(--radius-xl);
+    padding: 16px; display: flex; gap: 14px;
+    box-shadow: var(--shadow-card);
+  }
+  .notif-item.unread { background: rgba(0,88,188,0.03); }
+  .notif-icon-wrap {
+    width: 44px; height: 44px; border-radius: var(--radius-md);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .notif-body { flex: 1; }
+  .notif-title { font-size: 0.875rem; font-weight: 700; color: var(--on-surface); display: flex; align-items: center; gap: 8px; }
+  .notif-unread-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--primary); flex-shrink: 0; }
+  .notif-time { font-size: 0.7rem; color: var(--on-surface-variant); margin: 2px 0 6px; }
+  .notif-text { font-size: 0.78rem; color: var(--on-surface-variant); line-height: 1.4; }
+  .notif-settings { margin: 16px 20px 24px; background: var(--surface-container-lowest); border-radius: var(--radius-xl); padding: 18px; box-shadow: var(--shadow-card); }
+  .notif-settings h3 { font-size: 0.875rem; font-weight: 700; color: var(--on-surface); margin-bottom: 4px; }
+  .notif-settings p { font-size: 0.78rem; color: var(--on-surface-variant); margin-bottom: 12px; }
+
+  /* --- Owner Dashboard --- */
+  .owner-header {
+    background: linear-gradient(160deg, #0047a8, #0070eb);
+    padding: 20px 20px 24px;
+  }
+  .owner-header-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .owner-header h1 { font-size: 1rem; font-weight: 700; color: white; }
+  .serving-card {
+    background: rgba(255,255,255,0.12);
+    backdrop-filter: blur(10px);
+    border-radius: var(--radius-xl);
+    padding: 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 16px;
+  }
+  .serving-left { }
+  .serving-label { font-size: 0.65rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255,255,255,0.6); margin-bottom: 4px; }
+  .serving-num { font-size: 3rem; font-weight: 900; color: white; line-height: 1; }
+  .serving-sub { font-size: 0.75rem; color: rgba(255,255,255,0.55); }
+  .owner-stats { display: flex; gap: 10px; padding: 16px; }
+  .owner-stat-card {
+    flex: 1; background: var(--surface-container-lowest); border-radius: var(--radius-xl); padding: 14px 10px; text-align: center;
+    box-shadow: var(--shadow-card);
+  }
+  .owner-stat-num { font-size: 1.4rem; font-weight: 800; color: var(--on-surface); }
+  .owner-stat-label { font-size: 0.58rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--on-surface-variant); margin-top: 2px; }
+  .queue-list { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .queue-item {
+    background: var(--surface-container-lowest);
+    border-radius: var(--radius-xl);
+    padding: 16px; display: flex; align-items: center; gap: 12px;
+    box-shadow: var(--shadow-card);
+  }
+  .queue-num-bubble {
+    width: 40px; height: 40px; border-radius: var(--radius-md);
+    background: var(--surface-container-low);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem; font-weight: 800; color: var(--on-surface);
+    flex-shrink: 0;
+  }
+  .queue-item-info { flex: 1; }
+  .queue-item-info h4 { font-size: 0.875rem; font-weight: 700; color: var(--on-surface); }
+  .queue-item-info p { font-size: 0.72rem; color: var(--on-surface-variant); margin-top: 2px; }
+  .queue-item-actions { display: flex; gap: 6px; }
+  .icon-action {
+    width: 34px; height: 34px; border-radius: var(--radius-full);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; border: none;
+    transition: background 0.15s, transform 0.12s;
+    color: var(--on-surface-variant);
+  }
+  .icon-action:active { transform: scale(0.9); }
+  .icon-action.check { background: var(--secondary-container); color: var(--on-secondary-container); }
+  .icon-action.skip { background: var(--surface-container); }
+  .icon-action.remove { background: var(--error-container); color: var(--error); }
+  .serve-next-btn {
+    margin: 0 16px 8px;
+    background: linear-gradient(180deg, var(--primary-container), var(--primary));
+    color: white; border: none; border-radius: var(--radius-xl);
+    padding: 18px; width: calc(100% - 32px);
+    font-family: var(--font); font-size: 1rem; font-weight: 700;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+    box-shadow: 0 8px 24px rgba(0,88,188,0.3);
+    transition: transform 0.12s;
+  }
+  .serve-next-btn:active { transform: scale(0.98); }
+
+  /* --- Stall Setup --- */
+  .setup-content { padding: 20px; display: flex; flex-direction: column; gap: 20px; }
+  .category-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .category-chip {
+    display: flex; align-items: center; gap: 6px;
+    padding: 8px 14px; border-radius: var(--radius-full);
+    background: var(--surface-container-high);
+    font-size: 0.8rem; font-weight: 600; color: var(--on-surface-variant);
+    cursor: pointer; border: 2px solid transparent;
+    transition: all 0.15s;
+  }
+  .category-chip.active { background: rgba(0,88,188,0.08); color: var(--primary); border-color: var(--primary); }
+  .slider-wrap { }
+  .slider-labels { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--on-surface-variant); margin-top: 6px; }
+  input[type=range] { width: 100%; -webkit-appearance: none; appearance: none; height: 6px; border-radius: 3px; background: var(--surface-container-high); outline: none; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; border-radius: 50%; background: var(--primary); cursor: pointer; box-shadow: 0 2px 8px rgba(0,88,188,0.4); }
+  .qr-preview {
+    background: var(--surface-container-lowest);
+    border-radius: var(--radius-xl);
+    padding: 24px; text-align: center;
+    box-shadow: var(--shadow-card);
+  }
+  .qr-box {
+    width: 160px; height: 160px; margin: 0 auto 16px;
+    border-radius: var(--radius-lg);
+    background: white;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+  }
+  .qr-grid {
+    display: grid; grid-template-columns: repeat(8,1fr); gap: 2px; padding: 12px;
+    width: 100%; height: 100%;
+  }
+  .qr-cell { border-radius: 1px; }
+  .qr-actions { display: flex; gap: 10px; margin-top: 12px; }
+  .tip-card {
+    background: rgba(0,110,40,0.06);
+    border-radius: var(--radius-lg);
+    padding: 14px;
+    display: flex; gap: 10px; align-items: flex-start;
+  }
+  .tip-card .icon { color: var(--secondary); font-size: 20px; margin-top: 1px; flex-shrink: 0; }
+  .tip-card p { font-size: 0.78rem; color: var(--on-surface-variant); line-height: 1.4; }
+
+  /* --- Analytics --- */
+  .analytics-header {
+    background: linear-gradient(160deg, #0047a8, #0070eb);
+    padding: 20px 20px 24px;
+  }
+  .analytics-header h2 { font-size: 1rem; font-weight: 700; color: white; }
+  .analytics-header p { font-size: 0.75rem; color: rgba(255,255,255,0.6); }
+  .time-filter { display: flex; gap: 6px; margin-top: 14px; }
+  .time-chip {
+    padding: 6px 14px; border-radius: var(--radius-full);
+    background: rgba(255,255,255,0.1);
+    color: rgba(255,255,255,0.7);
+    font-size: 0.75rem; font-weight: 600; cursor: pointer;
+    border: none; font-family: var(--font);
+    transition: all 0.15s;
+  }
+  .time-chip.active { background: white; color: var(--primary); }
+  .metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 16px; }
+  .metric-card {
+    background: var(--surface-container-lowest);
+    border-radius: var(--radius-xl);
+    padding: 16px;
+    box-shadow: var(--shadow-card);
+  }
+  .metric-card .icon { font-size: 22px; margin-bottom: 8px; }
+  .metric-num { font-size: 1.5rem; font-weight: 800; color: var(--on-surface); }
+  .metric-label { font-size: 0.62rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--on-surface-variant); margin-top: 2px; }
+  .metric-trend { font-size: 0.72rem; font-weight: 600; margin-top: 6px; display: flex; align-items: center; gap: 3px; }
+  .metric-trend.up { color: var(--secondary); }
+  .metric-trend.down { color: var(--error); }
+  .chart-section { padding: 0 16px 16px; }
+  .chart-card { background: var(--surface-container-lowest); border-radius: var(--radius-xl); padding: 20px; box-shadow: var(--shadow-card); }
+  .chart-card h3 { font-size: 0.875rem; font-weight: 700; color: var(--on-surface); margin-bottom: 4px; }
+  .chart-card p { font-size: 0.72rem; color: var(--on-surface-variant); margin-bottom: 16px; }
+  .chart-bars { display: flex; align-items: flex-end; gap: 6px; height: 80px; }
+  .chart-bar-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; }
+  .chart-bar {
+    width: 100%; border-radius: 4px 4px 0 0;
+    background: var(--surface-container-high);
+    min-height: 6px;
+    transition: height 1s ease;
+  }
+  .chart-bar.highlight { background: linear-gradient(180deg, var(--primary-container), var(--primary)); }
+  .chart-day { font-size: 0.6rem; font-weight: 700; color: var(--on-surface-variant); }
+  .donut-section { padding: 0 16px 16px; }
+  .donut-card { background: var(--surface-container-lowest); border-radius: var(--radius-xl); padding: 20px; box-shadow: var(--shadow-card); display: flex; gap: 16px; align-items: center; }
+  .donut-wrap { flex-shrink: 0; position: relative; width: 90px; height: 90px; }
+  .donut-center { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; }
+  .donut-center .num { font-size: 1.1rem; font-weight: 800; color: var(--on-surface); }
+  .donut-center .lbl { font-size: 0.55rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--on-surface-variant); }
+  .donut-legend { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+  .legend-item { display: flex; align-items: center; gap: 8px; }
+  .legend-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .legend-label { flex: 1; font-size: 0.75rem; color: var(--on-surface-variant); }
+  .legend-pct { font-size: 0.75rem; font-weight: 700; color: var(--on-surface); }
+  .insight-card { margin: 0 16px 16px; background: rgba(0,88,188,0.06); border-radius: var(--radius-xl); padding: 16px; display: flex; gap: 10px; }
+  .insight-card .icon { color: var(--primary); font-size: 20px; flex-shrink: 0; }
+  .insight-card p { font-size: 0.78rem; color: var(--on-surface-variant); line-height: 1.4; }
+
+  /* --- Profile --- */
+  .profile-header {
+    background: linear-gradient(160deg, #0047a8, #0070eb);
+    padding: 32px 24px;
+    text-align: center;
+    border-radius: 0 0 32px 32px;
+  }
+  .avatar {
+    width: 80px; height: 80px; border-radius: 50%;
+    background: rgba(255,255,255,0.2);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 12px;
+    font-size: 2rem; font-weight: 700; color: white;
+    border: 3px solid rgba(255,255,255,0.4);
+  }
+  .profile-content { padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+  .profile-item {
+    background: var(--surface-container-lowest);
+    border-radius: var(--radius-xl);
+    padding: 16px;
+    display: flex; align-items: center; gap: 14px;
+    box-shadow: var(--shadow-card);
+    cursor: pointer;
+  }
+  .profile-item-icon {
+    width: 42px; height: 42px; border-radius: var(--radius-md);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .profile-item-info { flex: 1; }
+  .profile-item-info h4 { font-size: 0.875rem; font-weight: 700; color: var(--on-surface); }
+  .profile-item-info p { font-size: 0.72rem; color: var(--on-surface-variant); margin-top: 2px; }
+
+  /* ===========================
+     UTILITY
+  =========================== */
+  .flex { display: flex; }
+  .flex-col { flex-direction: column; }
+  .items-center { align-items: center; }
+  .justify-between { justify-content: space-between; }
+  .gap-8 { gap: 8px; }
+  .gap-12 { gap: 12px; }
+  .gap-16 { gap: 16px; }
+  .p-16 { padding: 16px; }
+  .p-20 { padding: 20px; }
+  .mt-8 { margin-top: 8px; }
+  .mt-12 { margin-top: 12px; }
+  .mt-16 { margin-top: 16px; }
+  .w-full { width: 100%; }
+  .text-center { text-align: center; }
+
+  /* ===========================
+     ANIMATIONS
+  =========================== */
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .fade-in-up { animation: fadeInUp 0.4s ease forwards; }
+
+  /* Toast */
+  #toast {
+    position: absolute; bottom: 100px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--inverse-surface); color: var(--inverse-on-surface);
+    padding: 12px 20px; border-radius: var(--radius-full);
+    font-size: 0.85rem; font-weight: 500;
+    opacity: 0; transition: all 0.3s;
+    pointer-events: none; z-index: 100; white-space: nowrap;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+  }
+  #toast.show {
+    opacity: 1; transform: translateX(-50%) translateY(0);
+  }
+
+  /* Section label */
+  .section-label {
+    font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--on-surface-variant); margin-bottom: 10px;
+  }
+
+  /* Separator text */
+  .sep { font-size: 0.72rem; color: var(--on-surface-variant); text-align: center; padding: 4px 0; }
+</style>
+</head>
+<body>
+
+<div id="app-shell">
+  <div id="phone">
+
+    <!-- ============================
+         PAGE: ONBOARDING
+    ============================= -->
+    <div class="page active" id="page-onboarding">
+      <div class="page-scroll">
+        <div class="onboard-hero">
+          <div class="onboard-badge">
+            <span class="icon" style="font-size:16px;color:rgba(255,255,255,0.8)">done_all</span>
+            You're Next — Proceed to Counter
+          </div>
+          <div class="onboard-number">04</div>
+          <h1 class="onboard-title">Skip the Line.<br/>Join Digitally.</h1>
+          <p class="onboard-sub">Scan, join queue, and track your wait in real-time.<br/>Experience the freedom of time.</p>
+        </div>
+        <div class="onboard-features">
+          <div class="onboard-feature">
+            <div class="onboard-feature-icon"><span class="icon">qr_code_scanner</span></div>
+            <div>
+              <h4>Instant Entry</h4>
+              <p>No apps needed. Simply scan any vendor QR code to secure your place in line.</p>
+            </div>
+          </div>
+          <div class="onboard-feature">
+            <div class="onboard-feature-icon"><span class="icon">notifications_active</span></div>
+            <div>
+              <h4>Live Progress</h4>
+              <p>Get pinged when your turn is approaching. Grab a coffee, window shop, or just relax.</p>
+            </div>
+          </div>
+          <div class="onboard-feature">
+            <div class="onboard-feature-icon"><span class="icon">analytics</span></div>
+            <div>
+              <h4>Smart Estimates</h4>
+              <p>AI-powered wait times based on live stall performance and traffic. <strong style="color:rgba(255,255,255,0.9)">99.9% accuracy rate.</strong></p>
+            </div>
+          </div>
+        </div>
+        <div class="onboard-cta">
+          <button class="btn btn-primary btn-full" onclick="navigate('login')">
+            Get Started <span class="icon" style="font-size:20px">arrow_forward</span>
+          </button>
+          <button class="btn btn-ghost btn-full" onclick="navigate('owner-dashboard')">
+            <span class="icon" style="font-size:20px;color:rgba(255,255,255,0.7)">storefront</span>
+            I'm a Stall Owner
+          </button>
+          <p class="onboard-stat">Joined by 2k+ users today <span class="icon" style="font-size:14px;color:rgba(255,255,255,0.5)">trending_up</span></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================
+         PAGE: LOGIN / SIGN UP
+    ============================= -->
+    <div class="page" id="page-login">
+      <div class="login-gradient">
+        <div>
+          <div class="login-logo">
+            <div class="login-logo-icon"><span class="icon">blur_on</span></div>
+            <div>
+              <h1>QueueFlow</h1>
+              <p>Welcome to the Flow</p>
+            </div>
+          </div>
+          <p style="font-size:0.8rem;color:rgba(255,255,255,0.6);margin-top:10px;">Experience time differently.</p>
+        </div>
+      </div>
+      <div class="page-scroll" style="background:var(--surface);">
+        <div style="display:flex;align-items:center;padding:16px 20px;gap:8px;">
+          <button class="icon-btn" onclick="navigate('onboarding')"><span class="icon">arrow_back</span></button>
+        </div>
+        <div class="login-tabs">
+          <button class="login-tab active" id="tab-login" onclick="switchLoginTab('login')">Login</button>
+          <button class="login-tab" id="tab-signup" onclick="switchLoginTab('signup')">Sign Up</button>
+        </div>
+        <div id="login-form" class="login-form">
+          <div class="input-wrap">
+            <span class="input-label">Phone Number</span>
+            <div class="phone-input-wrap">
+              <div class="phone-prefix">+91 🇮🇳 ▾</div>
+              <input class="input" style="flex:1;" placeholder="Enter your number" type="tel"/>
+            </div>
+          </div>
+          <div class="input-wrap">
+            <span class="input-label">Verification Code</span>
+            <input class="input" placeholder="6-digit OTP" type="text" maxlength="6"/>
+          </div>
+          <button class="btn btn-primary btn-full" onclick="navigate('home')">Continue</button>
+          <div class="login-divider"><span>OR</span></div>
+          <button class="btn-google w-full" onclick="navigate('home')">
+            <svg class="google-icon" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+            Continue with Google
+          </button>
+          <p class="sep">By continuing, you agree to our Privacy Policy & Terms</p>
+        </div>
+        <div id="signup-form" class="login-form" style="display:none;">
+          <div class="input-wrap">
+            <span class="input-label">Full Name</span>
+            <input class="input" placeholder="Raj Sharma" type="text"/>
+          </div>
+          <div class="input-wrap">
+            <span class="input-label">Phone Number</span>
+            <div class="phone-input-wrap">
+              <div class="phone-prefix">+91 🇮🇳 ▾</div>
+              <input class="input" style="flex:1;" placeholder="Enter your number" type="tel"/>
+            </div>
+          </div>
+          <div class="input-wrap">
+            <span class="input-label">Verification Code</span>
+            <input class="input" placeholder="6-digit OTP" type="text" maxlength="6"/>
+          </div>
+          <button class="btn btn-primary btn-full" onclick="navigate('home')">Create Account</button>
+          <div class="login-divider"><span>OR</span></div>
+          <button class="btn-google w-full" onclick="navigate('home')">
+            <svg class="google-icon" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+            Continue with Google
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================
+         PAGE: USER HOME
+    ============================= -->
+    <div class="page" id="page-home">
+      <div class="home-header">
+        <div class="home-header-row">
+          <div class="home-greeting">
+            <p>Welcome back</p>
+            <h2>Hi Raj 👋</h2>
+          </div>
+          <button class="home-notif-btn" onclick="navigate('notifications')">
+            <span class="icon icon-filled">notifications</span>
+            <div class="nav-badge"></div>
+          </button>
+        </div>
+        <div class="home-location">
+          <span class="icon">location_on</span>
+          <span>Grand Central Exhibition Hall</span>
+          <span class="icon">expand_more</span>
+        </div>
+      </div>
+      <div class="page-scroll">
+        <div class="home-content">
+          <!-- Scan CTA -->
+          <div class="scan-cta" onclick="navigate('scan')">
+            <div>
+              <h3>Scan QR to Join</h3>
+              <p>Enter any queue instantly</p>
+            </div>
+            <div class="scan-cta-icon"><span class="icon">qr_code_scanner</span></div>
+          </div>
+          <!-- My Queue Quick -->
+          <div>
+            <div class="section-header">
+              <h3>My Queues</h3>
+              <a onclick="navigate('my-queues')">See all</a>
+            </div>
+            <div class="queue-quick-card" onclick="navigate('queue-status')">
+              <div class="queue-pos-bubble">04</div>
+              <div class="queue-quick-info">
+                <h4>Blue Bottle Coffee</h4>
+                <p>Position 4 · ~12 min wait</p>
+              </div>
+              <div class="flex items-center gap-8">
+                <div class="live-dot"></div>
+                <span class="icon" style="color:var(--on-surface-variant)">chevron_right</span>
+              </div>
+            </div>
+          </div>
+          <!-- Nearby Stalls -->
+          <div>
+            <div class="section-header">
+              <h3>Nearby Stalls</h3>
+              <a>See all</a>
+            </div>
+            <div class="stall-list">
+              <div class="stall-card" onclick="navigate('queue-status')">
+                <div class="stall-avatar" style="background:#e8f5e9;">☕</div>
+                <div class="stall-info">
+                  <h4>Blue Bottle Coffee</h4>
+                  <div class="stall-meta">
+                    <span class="chip chip-active">Fast Move</span>
+                    <span class="label-sm c-on-surface-variant">Food &amp; Drinks</span>
+                  </div>
+                  <div class="flex items-center gap-8 mt-8">
+                    <span class="stall-wait"><span class="icon">schedule</span> 15 MIN</span>
+                    <span class="stall-wait"><span class="icon">groups</span> 12 in line</span>
+                  </div>
+                </div>
+                <button class="btn btn-secondary btn-sm stall-join" onclick="event.stopPropagation();navigate('queue-status');showToast('Joined Blue Bottle Coffee!')">Join</button>
+              </div>
+              <div class="stall-card">
+                <div class="stall-avatar" style="background:#fff3e0;">🎫</div>
+                <div class="stall-info">
+                  <h4>Main Stage Access</h4>
+                  <div class="stall-meta">
+                    <span class="chip chip-waiting">Busy</span>
+                    <span class="label-sm c-on-surface-variant">Tickets</span>
+                  </div>
+                  <div class="flex items-center gap-8 mt-8">
+                    <span class="stall-wait"><span class="icon">schedule</span> 45 MIN</span>
+                    <span class="stall-wait"><span class="icon">groups</span> 48 in line</span>
+                  </div>
+                </div>
+                <button class="btn btn-sm stall-join" style="background:var(--tertiary-fixed-dim);color:#4f3d00;">Join</button>
+              </div>
+              <div class="stall-card" onclick="navigate('queue-status')">
+                <div class="stall-avatar" style="background:#e3f2fd;">🍜</div>
+                <div class="stall-info">
+                  <h4>Ippudo Express</h4>
+                  <div class="stall-meta">
+                    <span class="chip chip-active">Fast Move</span>
+                    <span class="label-sm c-on-surface-variant">Food &amp; Drinks</span>
+                  </div>
+                  <div class="flex items-center gap-8 mt-8">
+                    <span class="stall-wait"><span class="icon">schedule</span> 08 MIN</span>
+                    <span class="stall-wait"><span class="icon">groups</span> 5 in line</span>
+                  </div>
+                </div>
+                <button class="btn btn-secondary btn-sm stall-join" onclick="event.stopPropagation();navigate('queue-status');showToast('Joined Ippudo Express!')">Join</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Bottom Nav -->
+      <div class="bottom-nav">
+        <button class="nav-item active" onclick="setNav(this);navigate('home')">
+          <div class="nav-pill"><span class="icon icon-filled">home</span></div>
+          <span class="nav-label">Home</span>
+        </button>
+        <button class="nav-item" onclick="setNav(this);navigate('my-queues')">
+          <div class="nav-icon-wrap"><span class="icon">confirmation_number</span><div class="nav-badge"></div></div>
+          <span class="nav-label">My Queues</span>
+        </button>
+        <button class="nav-item" onclick="setNav(this);navigate('scan')">
+          <div class="nav-icon-wrap" style="background:var(--primary);border-radius:var(--radius-full);padding:8px;">
+            <span class="icon" style="color:white;font-size:22px;">qr_code_scanner</span>
+          </div>
+          <span class="nav-label">Scan</span>
+        </button>
+        <button class="nav-item" onclick="setNav(this);navigate('notifications')">
+          <div class="nav-icon-wrap"><span class="icon">notifications</span><div class="nav-badge"></div></div>
+          <span class="nav-label">Alerts</span>
+        </button>
+        <button class="nav-item" onclick="setNav(this);navigate('profile')">
+          <span class="icon">person</span>
+          <span class="nav-label">Profile</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ============================
+         PAGE: SCAN QR
+    ============================= -->
+    <div class="page" id="page-scan">
+      <div class="scan-topbar">
+        <button class="icon-btn" style="color:rgba(255,255,255,0.7)" onclick="navigate('home')"><span class="icon">arrow_back</span></button>
+        <span class="scan-topbar-title">QueueFlow</span>
+        <button class="icon-btn" style="color:rgba(255,255,255,0.7)"><span class="icon">help_outline</span></button>
+      </div>
+      <div class="scan-viewfinder">
+        <p style="color:rgba(255,255,255,0.5);font-size:0.8rem;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;margin-bottom:24px;">Scan QR Code</p>
+        <div class="scan-frame-wrap">
+          <div class="scan-frame">
+            <div class="scan-line"></div>
+          </div>
+          <div class="scan-corner tl"></div>
+          <div class="scan-corner tr"></div>
+          <div class="scan-corner bl"></div>
+          <div class="scan-corner br"></div>
+        </div>
+        <p class="scan-label">Point your camera at the stall QR code</p>
+        <div class="scan-actions" style="margin-top:24px;">
+          <button class="scan-action-btn"><span class="icon" style="font-size:24px;">flashlight_on</span>Flash</button>
+          <button class="scan-action-btn"><span class="icon" style="font-size:24px;">image</span>Upload</button>
+          <button class="scan-action-btn" onclick="showToast('Enter code manually');"><span class="icon" style="font-size:24px;">keyboard</span>Manual</button>
+        </div>
+      </div>
+      <div class="scan-nearby">
+        <div class="scan-nearby-label">Nearby Stall Detected</div>
+        <div class="scan-nearby-card">
+          <div class="scan-nearby-icon">🍔</div>
+          <div class="scan-nearby-info">
+            <h4>Central Burger &amp; Grill</h4>
+            <p>Estimated wait: 12 mins</p>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="navigate('queue-status');showToast('Joined the queue!')">Quick Join</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================
+         PAGE: QUEUE STATUS
+    ============================= -->
+    <div class="page" id="page-queue-status">
+      <div class="topbar">
+        <button class="icon-btn" onclick="navigate('home')"><span class="icon">arrow_back</span></button>
+        <span class="topbar-title">QueueFlow</span>
+        <div class="flex items-center gap-8">
+          <div class="live-dot"></div>
+          <span class="label-sm c-secondary">Live</span>
+        </div>
+      </div>
+      <div class="page-scroll">
+        <div class="status-header">
+          <div class="status-live"><div class="live-dot"></div><span>Live Connection</span></div>
+          <div class="status-location"><span class="icon" style="font-size:16px;">storefront</span>Blue Bottle Coffee — Terminal 4</div>
+          <div class="status-position-ring">
+            <div class="status-position-inner">
+              <span class="status-position-label">Your Position</span>
+              <span class="status-position-num">#12</span>
+            </div>
+          </div>
+          <p class="status-wait">Approx <strong>18 mins</strong> wait</p>
+          <p style="font-size:0.72rem;color:var(--on-surface-variant);margin-top:6px;">7 people moved in the last 5 mins</p>
+        </div>
+        <div class="status-stats-row">
+          <div class="status-stat-card">
+            <div class="status-stat-num">11</div>
+            <div class="status-stat-label">Ahead</div>
+          </div>
+          <div class="status-stat-card">
+            <div class="status-stat-num" style="color:var(--secondary);">#3</div>
+            <div class="status-stat-label">Now Serving</div>
+          </div>
+          <div class="status-stat-card">
+            <div class="status-stat-num" style="color:var(--tertiary);">18m</div>
+            <div class="status-stat-label">Est. Wait</div>
+          </div>
+        </div>
+        <div class="status-progress-card">
+          <div class="status-progress-header">
+            <span class="label-sm c-on-surface-variant">Progress to Front</span>
+            <span class="body-md c-secondary" style="font-weight:700;">On Track</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" style="width: 25%;"></div>
+          </div>
+          <p style="font-size:0.72rem;color:var(--on-surface-variant);margin-top:8px;">Front of Line Entry — Currently at Terminal 4, Gate B12</p>
+        </div>
+        <div class="status-actions">
+          <button class="btn" style="background:rgba(0,88,188,0.08);color:var(--primary);border-radius:var(--radius-xl);padding:14px;width:100%;font-size:0.875rem;font-weight:600;">
+            <span class="icon">notifications_active</span>
+            Alert me when I'm 3rd in line
+          </button>
+          <button class="btn btn-danger btn-full" style="border-radius:var(--radius-xl);" onclick="navigate('home');showToast('Left the queue')">
+            <span class="icon">logout</span> Leave Queue
+          </button>
+        </div>
+      </div>
+      <!-- Bottom Nav -->
+      <div class="bottom-nav">
+        <button class="nav-item" onclick="navigate('home')"><span class="icon">home</span><span class="nav-label">Home</span></button>
+        <button class="nav-item active"><span class="icon icon-filled">confirmation_number</span><span class="nav-label">My Queues</span></button>
+        <button class="nav-item" onclick="navigate('scan')"><span class="icon">qr_code_scanner</span><span class="nav-label">Scan</span></button>
+        <button class="nav-item" onclick="navigate('notifications')"><span class="icon">notifications</span><span class="nav-label">Alerts</span></button>
+        <button class="nav-item" onclick="navigate('profile')"><span class="icon">person</span><span class="nav-label">Profile</span></button>
+      </div>
+    </div>
+
+    <!-- ============================
+         PAGE: MY QUEUES
+    ============================= -->
+    <div class="page" id="page-my-queues">
+      <div class="topbar">
+        <button class="icon-btn" onclick="navigate('home')"><span class="icon">arrow_back</span></button>
+        <span class="topbar-title">My Queues</span>
+        <button class="icon-btn" onclick="navigate('scan')"><span class="icon">add</span></button>
+      </div>
+      <div class="page-scroll">
+        <div style="padding:0 0 12px;">
+          <div class="tabs-row">
+            <button class="tab-btn active" id="mq-tab-active" onclick="switchMyQueuesTab('active')">Active</button>
+            <button class="tab-btn" id="mq-tab-history" onclick="switchMyQueuesTab('history')">History</button>
+          </div>
+        </div>
+        <div id="mq-active">
+          <div class="queue-active-card">
+            <div class="flex items-center gap-8" style="margin-bottom:4px;">
+              <div class="live-dot"></div>
+              <span class="label-sm" style="color:rgba(255,255,255,0.6)">Live Tracking</span>
+            </div>
+            <h3>Tech Hub Support</h3>
+            <p>Main Campus, Wing B</p>
+            <div class="queue-stats">
+              <div class="queue-stat"><div class="num">04</div><div class="lbl">Position</div></div>
+              <div class="queue-stat"><div class="num">12m</div><div class="lbl">Wait</div></div>
+              <div class="queue-stat"><div class="num" style="color:#6ffb85;">✓</div><div class="lbl">On Track</div></div>
+            </div>
+            <button class="btn btn-full" style="background:white;color:var(--primary);border-radius:var(--radius-xl);font-size:0.875rem;font-weight:700;" onclick="navigate('queue-status')">
+              View Live Status
+            </button>
+          </div>
+          <div style="padding:16px 20px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+              <span class="label-sm c-on-surface-variant">Ticket ID</span>
+              <span style="font-size:0.8rem;font-weight:700;color:var(--on-surface);">#TH-9921</span>
+              <div style="flex:1;"></div>
+              <button class="btn btn-sm" style="background:rgba(0,88,188,0.08);color:var(--primary);padding:6px 14px;">View QR</button>
+            </div>
+          </div>
+        </div>
+        <div id="mq-history" style="display:none;">
+          <div class="history-list" style="padding-top:8px;">
+            <div class="history-item">
+              <div class="history-icon">🏥</div>
+              <div class="history-info">
+                <h4>City General Clinic</h4>
+                <p>Oct 24, 2023 · General Checkup</p>
+              </div>
+              <span class="chip chip-active">Done</span>
+              <span class="icon c-on-surface-variant">chevron_right</span>
+            </div>
+            <div class="history-item">
+              <div class="history-icon">🏦</div>
+              <div class="history-info">
+                <h4>Federal Credit Union</h4>
+                <p>Oct 18, 2023 · Loan Inquiry</p>
+              </div>
+              <span class="chip chip-cancelled">Cancelled</span>
+              <span class="icon c-on-surface-variant">chevron_right</span>
+            </div>
+            <div class="history-item">
+              <div class="history-icon">🍽️</div>
+              <div class="history-info">
+                <h4>The Green Bistro</h4>
+                <p>Oct 12, 2023 · Table for 2</p>
+              </div>
+              <span class="chip chip-active">Done</span>
+              <span class="icon c-on-surface-variant">chevron_right</span>
+            </div>
+            <div class="history-item">
+              <div class="history-icon">☕</div>
+              <div class="history-info">
+                <h4>Blue Bottle Coffee</h4>
+                <p>Oct 8, 2023 · Takeaway Order</p>
+              </div>
+              <span class="chip chip-active">Done</span>
+              <span class="icon c-on-surface-variant">chevron_right</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="bottom-nav">
+        <button class="nav-item" onclick="navigate('home')"><span class="icon">home</span><span class="nav-label">Home</span></button>
+        <button class="nav-item active"><span class="icon icon-filled">confirmation_number</span><span class="nav-label">My Queues</span></button>
+        <button class="nav-item" onclick="navigate('scan')"><span class="icon">qr_code_scanner</span><span class="nav-label">Scan</span></button>
+        <button class="nav-item" onclick="navigate('notifications')"><span class="icon">notifications</span><span class="nav-label">Alerts</span></button>
+        <button class="nav-item" onclick="navigate('profile')"><span class="icon">person</span><span class="nav-label">Profile</span></button>
+      </div>
+    </div>
+
+    <!-- ============================
+         PAGE: NOTIFICATIONS
+    ============================= -->
+    <div class="page" id="page-notifications">
+      <div class="topbar">
+        <button class="icon-btn" onclick="navigate('home')"><span class="icon">arrow_back</span></button>
+        <span class="topbar-title">Notifications</span>
+        <button class="icon-btn"><span class="icon">more_vert</span></button>
+      </div>
+      <div class="page-scroll">
+        <div class="notif-hero">
+          <div class="notif-hero-icon"><span class="icon">notifications_active</span></div>
+          <div>
+            <h3>3 New Alerts</h3>
+            <p>Stay on top of your queue status</p>
+          </div>
+        </div>
+        <div class="section-label" style="padding:4px 20px 0;">Today</div>
+        <div class="notif-list">
+          <div class="notif-item unread">
+            <div class="notif-icon-wrap" style="background:rgba(0,88,188,0.1);"><span class="icon c-primary">speed</span></div>
+            <div class="notif-body">
+              <div class="notif-title"><div class="notif-unread-dot"></div>Priority Update</div>
+              <div class="notif-time">Just now</div>
+              <div class="notif-text">You're next! Please proceed to the main entrance. Agent Sarah is ready to assist you.</div>
+            </div>
+          </div>
+          <div class="notif-item unread">
+            <div class="notif-icon-wrap" style="background:rgba(0,110,40,0.1);"><span class="icon c-secondary">trending_down</span></div>
+            <div class="notif-body">
+              <div class="notif-title"><div class="notif-unread-dot"></div>Status Update</div>
+              <div class="notif-time">12m ago</div>
+              <div class="notif-text">Queue moving faster — your estimated wait time has decreased by 8 minutes.</div>
+            </div>
+          </div>
+          <div class="notif-item unread">
+            <div class="notif-icon-wrap" style="background:rgba(116,91,0,0.1);"><span class="icon c-tertiary">shopping_bag</span></div>
+            <div class="notif-body">
+              <div class="notif-title"><div class="notif-unread-dot"></div>Pickup Ready</div>
+              <div class="notif-time">45m ago</div>
+              <div class="notif-text">Your items are waiting at Station 4. Use code <strong>QF-882</strong> to collect.</div>
+            </div>
+          </div>
+        </div>
+        <div class="section-label" style="padding:16px 20px 4px;">Yesterday</div>
+        <div class="notif-list" style="padding-bottom:0;">
+          <div class="notif-item">
+            <div class="notif-icon-wrap" style="background:var(--surface-container);"><span class="icon" style="color:var(--outline);">info</span></div>
+            <div class="notif-body">
+              <div class="notif-title">System</div>
+              <div class="notif-time">24h ago</div>
+              <div class="notif-text">Welcome to QueueFlow! We'll keep you updated on your wait times.</div>
+            </div>
+          </div>
+        </div>
+        <div class="notif-settings">
+          <h3>Notification Settings</h3>
+          <p>Manage how and when you receive updates about your queue status.</p>
+          <button class="btn btn-sm" style="background:rgba(0,88,188,0.08);color:var(--primary);">Edit Preferences</button>
+        </div>
+      </div>
+      <div class="bottom-nav">
+        <button class="nav-item" onclick="navigate('home')"><span class="icon">home</span><span class="nav-label">Home</span></button>
+        <button class="nav-item" onclick="navigate('my-queues')"><span class="icon">confirmation_number</span><span class="nav-label">My Queues</span></button>
+        <button class="nav-item" onclick="navigate('scan')"><span class="icon">qr_code_scanner</span><span class="nav-label">Scan</span></button>
+        <button class="nav-item active"><span class="icon icon-filled">notifications</span><span class="nav-label">Alerts</span></button>
+        <button class="nav-item" onclick="navigate('profile')"><span class="icon">person</span><span class="nav-label">Profile</span></button>
+      </div>
+    </div>
+
+    <!-- ============================
+         PAGE: PROFILE
+    ============================= -->
+    <div class="page" id="page-profile">
+      <div class="profile-header">
+        <div class="avatar">R</div>
+        <h2 style="font-size:1.25rem;font-weight:700;color:white;">Raj Sharma</h2>
+        <p style="font-size:0.78rem;color:rgba(255,255,255,0.65);margin-top:4px;">+91 98765 43210</p>
+        <div style="display:flex;justify-content:center;gap:16px;margin-top:16px;">
+          <div style="text-align:center;"><div style="font-size:1.25rem;font-weight:800;color:white;">24</div><div style="font-size:0.65rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:rgba(255,255,255,0.6)">Queues</div></div>
+          <div style="width:1px;background:rgba(255,255,255,0.15);"></div>
+          <div style="text-align:center;"><div style="font-size:1.25rem;font-weight:800;color:white;">4.8h</div><div style="font-size:0.65rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:rgba(255,255,255,0.6)">Time Saved</div></div>
+          <div style="width:1px;background:rgba(255,255,255,0.15);"></div>
+          <div style="text-align:center;"><div style="font-size:1.25rem;font-weight:800;color:white;">Pro</div><div style="font-size:0.65rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:rgba(255,255,255,0.6)">Plan</div></div>
+        </div>
+      </div>
+      <div class="page-scroll">
+        <div class="profile-content">
+          <div class="profile-item">
+            <div class="profile-item-icon" style="background:rgba(0,88,188,0.1);"><span class="icon c-primary">person</span></div>
+            <div class="profile-item-info"><h4>Personal Info</h4><p>Name, phone, email</p></div>
+            <span class="icon c-on-surface-variant">chevron_right</span>
+          </div>
+          <div class="profile-item">
+            <div class="profile-item-icon" style="background:rgba(0,110,40,0.1);"><span class="icon c-secondary">notifications</span></div>
+            <div class="profile-item-info"><h4>Notifications</h4><p>Alerts &amp; preferences</p></div>
+            <span class="icon c-on-surface-variant">chevron_right</span>
+          </div>
+          <div class="profile-item">
+            <div class="profile-item-icon" style="background:rgba(116,91,0,0.1);"><span class="icon c-tertiary">star</span></div>
+            <div class="profile-item-info"><h4>QueueFlow Pro</h4><p>Priority skips &amp; perks</p></div>
+            <span class="chip chip-vip">Pro</span>
+          </div>
+          <div class="profile-item">
+            <div class="profile-item-icon" style="background:var(--surface-container);"><span class="icon" style="color:var(--outline);">help</span></div>
+            <div class="profile-item-info"><h4>Help &amp; Support</h4><p>FAQs, contact us</p></div>
+            <span class="icon c-on-surface-variant">chevron_right</span>
+          </div>
+          <div class="profile-item" onclick="navigate('onboarding');showToast('Logged out')">
+            <div class="profile-item-icon" style="background:var(--error-container);"><span class="icon c-error">logout</span></div>
+            <div class="profile-item-info"><h4 style="color:var(--error);">Log Out</h4><p>Sign out of your account</p></div>
+          </div>
+        </div>
+      </div>
+      <div class="bottom-nav">
+        <button class="nav-item" onclick="navigate('home')"><span class="icon">home</span><span class="nav-label">Home</span></button>
+        <button class="nav-item" onclick="navigate('my-queues')"><span class="icon">confirmation_number</span><span class="nav-label">My Queues</span></button>
+        <button class="nav-item" onclick="navigate('scan')"><span class="icon">qr_code_scanner</span><span class="nav-label">Scan</span></button>
+        <button class="nav-item" onclick="navigate('notifications')"><span class="icon">notifications</span><span class="nav-label">Alerts</span></button>
+        <button class="nav-item active"><span class="icon icon-filled">person</span><span class="nav-label">Profile</span></button>
+      </div>
+    </div>
+
+    <!-- ============================
+         PAGE: OWNER DASHBOARD
+    ============================= -->
+    <div class="page" id="page-owner-dashboard">
+      <div class="owner-header">
+        <div class="owner-header-row">
+          <h1>QueueFlow</h1>
+          <div class="flex items-center gap-8">
+            <div class="live-dot"></div>
+            <span class="label-sm" style="color:rgba(255,255,255,0.7)">Live</span>
+          </div>
+        </div>
+        <div class="serving-card">
+          <div class="serving-left">
+            <div class="serving-label">Currently Serving</div>
+            <div class="serving-num">#42</div>
+            <div class="serving-sub">of 56 today</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <button class="btn btn-sm" style="background:white;color:var(--primary);font-weight:700;" onclick="showToast('Called next customer!')">
+              <span class="icon" style="font-size:18px;">navigate_next</span> Next
+            </button>
+            <button class="btn btn-sm" style="background:rgba(255,255,255,0.15);color:white;">
+              <span class="icon" style="font-size:18px;">pause_circle</span> Pause
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="owner-nav">
+        <button class="owner-tab active" onclick="switchOwnerTab(this,'od-dashboard')"><span class="icon" style="font-size:18px;">dashboard</span>Dashboard</button>
+        <button class="owner-tab" onclick="navigate('manage-queue')"><span class="icon" style="font-size:18px;">storefront</span>Manage</button>
+        <button class="owner-tab" onclick="navigate('analytics')"><span class="icon" style="font-size:18px;">leaderboard</span>Analytics</button>
+        <button class="owner-tab" onclick="navigate('stall-setup')"><span class="icon" style="font-size:18px;">settings</span>Settings</button>
+      </div>
+      <div class="page-scroll">
+        <div class="owner-stats">
+          <div class="owner-stat-card">
+            <div class="owner-stat-num">14</div>
+            <div class="owner-stat-label">In Queue</div>
+          </div>
+          <div class="owner-stat-card">
+            <div class="owner-stat-num" style="color:var(--tertiary);">12m</div>
+            <div class="owner-stat-label">Avg Wait</div>
+          </div>
+          <div class="owner-stat-card">
+            <div class="owner-stat-num" style="color:var(--secondary);">94%</div>
+            <div class="owner-stat-label">Efficiency</div>
+          </div>
+        </div>
+        <div style="padding:0 16px 8px;"><span class="label-sm c-on-surface-variant">Upcoming Queue</span></div>
+        <div class="queue-list">
+          <div class="queue-item">
+            <div class="queue-num-bubble" style="background:linear-gradient(135deg,var(--primary-container),var(--primary));color:white;">43</div>
+            <div class="queue-item-info">
+              <h4>Jonathan Doe <span class="chip chip-ready" style="font-size:0.6rem;padding:2px 7px;">Pre-order</span></h4>
+              <p>3 Items · ₹2,450 · READY</p>
+            </div>
+            <div class="queue-item-actions">
+              <button class="icon-action check" onclick="showToast('Customer 43 served!')"><span class="icon" style="font-size:18px;">check_circle</span></button>
+              <button class="icon-action skip" onclick="showToast('Skipped to next')"><span class="icon" style="font-size:18px;">skip_next</span></button>
+            </div>
+          </div>
+          <div class="queue-item">
+            <div class="queue-num-bubble">44</div>
+            <div class="queue-item-info">
+              <h4>Sarah Chen</h4>
+              <p>1 Item · ₹800 · WAITING</p>
+            </div>
+            <div class="queue-item-actions">
+              <button class="icon-action check" onclick="showToast('Customer 44 served!')"><span class="icon" style="font-size:18px;">check_circle</span></button>
+              <button class="icon-action remove" onclick="showToast('Customer removed')"><span class="icon" style="font-size:18px;">person_remove</span></button>
+            </div>
+          </div>
+          <div class="queue-item">
+            <div class="queue-num-bubble">45</div>
+            <div class="queue-item-info">
+              <h4>Marcus Webb</h4>
+              <p>5 Items · ₹4,200 · WAITING</p>
+            </div>
+            <div class="queue-item-actions">
+              <button class="icon-action"><span class="icon" style="font-size:18px;">more_vert</span></button>
+            </div>
+          </div>
+        </div>
+        <div style="padding:4px 16px 8px;display:flex;align-items:center;justify-content:space-between;">
+          <div>
+            <span class="label-sm c-on-surface-variant">Peak Hours Today</span>
+            <p style="font-size:0.875rem;font-weight:700;color:var(--on-surface);margin-top:2px;">12:30 PM – 1:45 PM</p>
+          </div>
+          <div class="flex items-center gap-8">
+            <span class="icon" style="font-size:18px;color:var(--on-surface-variant);">auto_fix_high</span>
+            <span style="font-size:0.75rem;font-weight:600;color:var(--primary);">Auto-Next</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================
+         PAGE: MANAGE QUEUE
+    ============================= -->
+    <div class="page" id="page-manage-queue">
+      <div class="owner-header" style="padding-bottom:16px;">
+        <div class="owner-header-row">
+          <button class="icon-btn" style="color:white;" onclick="navigate('owner-dashboard')"><span class="icon">arrow_back</span></button>
+          <h1 style="flex:1;">QueueFlow</h1>
+        </div>
+        <div style="background:rgba(255,255,255,0.12);border-radius:var(--radius-xl);padding:14px 16px;margin-top:12px;display:flex;align-items:center;justify-content:space-between;">
+          <div>
+            <div class="label-sm" style="color:rgba(255,255,255,0.6);">Current Status</div>
+            <div style="font-size:1rem;font-weight:700;color:white;margin-top:2px;">Now Serving: #12</div>
+            <div style="font-size:0.72rem;color:rgba(255,255,255,0.5);margin-top:2px;">Session active for 4m 12s</div>
+          </div>
+        </div>
+      </div>
+      <div class="owner-nav">
+        <button class="owner-tab" onclick="navigate('owner-dashboard')"><span class="icon" style="font-size:18px;">dashboard</span>Dashboard</button>
+        <button class="owner-tab active" onclick="navigate('manage-queue')"><span class="icon" style="font-size:18px;">storefront</span>Manage</button>
+        <button class="owner-tab" onclick="navigate('analytics')"><span class="icon" style="font-size:18px;">leaderboard</span>Analytics</button>
+        <button class="owner-tab" onclick="navigate('stall-setup')"><span class="icon" style="font-size:18px;">settings</span>Settings</button>
+      </div>
+      <div class="page-scroll">
+        <div class="owner-stats">
+          <div class="owner-stat-card"><div class="owner-stat-num">24</div><div class="owner-stat-label">Waiting</div></div>
+          <div class="owner-stat-card"><div class="owner-stat-num" style="color:var(--tertiary);">18m</div><div class="owner-stat-label">Avg Wait</div></div>
+          <div class="owner-stat-card"><div class="owner-stat-num" style="color:var(--secondary);">142</div><div class="owner-stat-label">Served</div></div>
+          <div class="owner-stat-card"><div class="owner-stat-num" style="color:var(--primary);">94%</div><div class="owner-stat-label">Efficiency</div></div>
+        </div>
+        <button class="serve-next-btn" onclick="showToast('Serving next customer!')">
+          <span class="icon">chevron_right</span> Serve Next Customer
+        </button>
+        <div style="padding:4px 16px 8px;display:flex;align-items:center;justify-content:space-between;">
+          <span class="label-sm c-on-surface-variant">Upcoming Queue</span>
+          <div class="flex gap-8">
+            <button class="icon-btn"><span class="icon" style="font-size:20px;">filter_list</span></button>
+            <button class="icon-btn"><span class="icon" style="font-size:20px;">search</span></button>
+          </div>
+        </div>
+        <div class="queue-list">
+          <div class="queue-item">
+            <div class="queue-num-bubble">13</div>
+            <div class="queue-item-info">
+              <h4>Marcus Holloway</h4>
+              <p>Joined 14m ago · Group of 2</p>
+            </div>
+            <div class="queue-item-actions">
+              <button class="icon-action check" onclick="showToast('Marcus served!')"><span class="icon" style="font-size:18px;">check_circle</span></button>
+              <button class="icon-action skip" onclick="showToast('Skipped Marcus')"><span class="icon" style="font-size:18px;">skip_next</span></button>
+              <button class="icon-action remove" onclick="showToast('Marcus removed')"><span class="icon" style="font-size:18px;">person_remove</span></button>
+            </div>
+          </div>
+          <div class="queue-item">
+            <div class="queue-num-bubble">14</div>
+            <div class="queue-item-info">
+              <h4>Sarah Jenkins</h4>
+              <p>Joined 18m ago · Group of 1</p>
+            </div>
+            <div class="queue-item-actions">
+              <button class="icon-action"><span class="icon" style="font-size:18px;">more_vert</span></button>
+            </div>
+          </div>
+          <div class="queue-item">
+            <div class="queue-num-bubble">15</div>
+            <div class="queue-item-info">
+              <h4>Elena Rodriguez</h4>
+              <p>Joined 22m ago · Group of 4</p>
+            </div>
+            <div class="queue-item-actions">
+              <button class="icon-action"><span class="icon" style="font-size:18px;">more_vert</span></button>
+            </div>
+          </div>
+          <div class="queue-item" style="background:rgba(208,166,0,0.06);">
+            <div class="queue-num-bubble" style="background:var(--tertiary-fixed-dim);">16</div>
+            <div class="queue-item-info">
+              <h4>David Chen <span class="chip chip-vip" style="font-size:0.55rem;padding:2px 7px;">VIP</span></h4>
+              <p>Joined 25m ago · Group of 2</p>
+            </div>
+            <div class="queue-item-actions">
+              <button class="icon-action"><span class="icon" style="font-size:18px;">more_vert</span></button>
+            </div>
+          </div>
+          <div style="text-align:center;padding:12px;"><button class="btn btn-sm" style="background:rgba(0,88,188,0.08);color:var(--primary);">View Full Queue (19 more)</button></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================
+         PAGE: STALL SETUP
+    ============================= -->
+    <div class="page" id="page-stall-setup">
+      <div class="topbar" style="border-bottom:1px solid var(--surface-container-low);">
+        <button class="icon-btn" onclick="navigate('owner-dashboard')"><span class="icon">arrow_back</span></button>
+        <span class="topbar-title">Stall Setup</span>
+      </div>
+      <div class="owner-nav">
+        <button class="owner-tab" onclick="navigate('owner-dashboard')"><span class="icon" style="font-size:18px;">dashboard</span>Dashboard</button>
+        <button class="owner-tab" onclick="navigate('manage-queue')"><span class="icon" style="font-size:18px;">storefront</span>Manage</button>
+        <button class="owner-tab" onclick="navigate('analytics')"><span class="icon" style="font-size:18px;">leaderboard</span>Analytics</button>
+        <button class="owner-tab active"><span class="icon" style="font-size:18px;">settings</span>Settings</button>
+      </div>
+      <div class="page-scroll">
+        <div style="padding:16px 20px 4px;">
+          <h2 class="headline-sm c-on-surface">Configuration</h2>
+          <p class="body-md c-on-surface-variant">Define your service parameters &amp; generate your unique customer access point.</p>
+        </div>
+        <div class="setup-content">
+          <div class="card">
+            <div class="input-wrap">
+              <span class="input-label">Stall Name</span>
+              <input class="input" value="Blue Bottle Coffee — Terminal 4" type="text"/>
+            </div>
+          </div>
+          <div class="card">
+            <span class="input-label" style="display:block;margin-bottom:10px;">Category</span>
+            <div class="category-row">
+              <div class="category-chip active"><span class="icon" style="font-size:16px;">restaurant</span>Food</div>
+              <div class="category-chip" onclick="this.classList.toggle('active')"><span class="icon" style="font-size:16px;">local_cafe</span>Café</div>
+              <div class="category-chip" onclick="this.classList.toggle('active')"><span class="icon" style="font-size:16px;">shopping_bag</span>Retail</div>
+              <div class="category-chip" onclick="this.classList.toggle('active')"><span class="icon" style="font-size:16px;">medical_services</span>Health</div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="slider-wrap">
+              <div class="flex justify-between items-center" style="margin-bottom:8px;">
+                <span class="input-label">Avg Service Time</span>
+                <span id="time-val" style="font-size:0.875rem;font-weight:700;color:var(--primary);">5 min</span>
+              </div>
+              <input type="range" min="1" max="30" value="5" oninput="document.getElementById('time-val').textContent=this.value+' min'"/>
+              <div class="slider-labels"><span>1 min</span><span>30 min</span></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="flex justify-between items-center" style="margin-bottom:8px;">
+              <span class="input-label">Max Queue Size</span>
+              <span style="font-size:0.875rem;font-weight:700;color:var(--primary);">50</span>
+            </div>
+            <input type="range" min="10" max="200" value="50" style="width:100%;"/>
+          </div>
+          <!-- QR Preview -->
+          <div class="qr-preview">
+            <span class="label-sm c-on-surface-variant" style="display:block;margin-bottom:12px;">Queue Entry QR Code</span>
+            <div class="qr-box" id="qr-box">
+              <!-- Stylized QR grid (decorative) -->
+              <canvas id="qr-canvas" width="140" height="140"></canvas>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;justify-content:center;margin:8px 0;">
+              <div class="live-dot"></div>
+              <span class="label-sm c-secondary">Real-time Sync Active</span>
+            </div>
+            <div class="qr-actions">
+              <button class="btn btn-primary" style="flex:1;" onclick="showToast('New QR generated!')"><span class="icon" style="font-size:18px;">auto_fix_high</span>Regenerate</button>
+              <button class="btn btn-surface" style="flex:1;" onclick="showToast('QR downloaded!')"><span class="icon" style="font-size:18px;">download</span>Download</button>
+            </div>
+          </div>
+          <div class="tip-card">
+            <span class="icon">lightbulb</span>
+            <p><strong>Pro Tip:</strong> Place your QR code at eye level near the entrance. Most customers scan within 3 seconds of arrival.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================
+         PAGE: ANALYTICS
+    ============================= -->
+    <div class="page" id="page-analytics">
+      <div class="analytics-header">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+          <button class="icon-btn" style="color:white;" onclick="navigate('owner-dashboard')"><span class="icon">arrow_back</span></button>
+          <button class="icon-btn" style="color:white;"><span class="icon">file_download</span></button>
+        </div>
+        <h2>Analytics Dashboard</h2>
+        <p>Performance Overview</p>
+        <div class="time-filter">
+          <button class="time-chip active" onclick="setTimeFilter(this)">Last 7 Days</button>
+          <button class="time-chip" onclick="setTimeFilter(this)">30 Days</button>
+          <button class="time-chip" onclick="setTimeFilter(this)">12 Months</button>
+        </div>
+      </div>
+      <div class="owner-nav">
+        <button class="owner-tab" onclick="navigate('owner-dashboard')"><span class="icon" style="font-size:18px;">dashboard</span>Dashboard</button>
+        <button class="owner-tab" onclick="navigate('manage-queue')"><span class="icon" style="font-size:18px;">storefront</span>Manage</button>
+        <button class="owner-tab active"><span class="icon" style="font-size:18px;">leaderboard</span>Analytics</button>
+        <button class="owner-tab" onclick="navigate('stall-setup')"><span class="icon" style="font-size:18px;">settings</span>Settings</button>
+      </div>
+      <div class="page-scroll">
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="icon c-primary">groups</div>
+            <div class="metric-num">1,284</div>
+            <div class="metric-label">Total Served</div>
+            <div class="metric-trend up"><span class="icon" style="font-size:14px;">trending_up</span>+12.5%</div>
+          </div>
+          <div class="metric-card">
+            <div class="icon c-secondary">schedule</div>
+            <div class="metric-num">18m</div>
+            <div class="metric-label">Avg Wait</div>
+            <div class="metric-trend up"><span class="icon" style="font-size:14px;">trending_down</span>-4m 20s</div>
+          </div>
+          <div class="metric-card">
+            <div class="icon c-tertiary">event_repeat</div>
+            <div class="metric-num">14:00</div>
+            <div class="metric-label">Peak Traffic</div>
+            <div class="metric-trend" style="color:var(--on-surface-variant);">Daily Pattern</div>
+          </div>
+          <div class="metric-card">
+            <div class="icon c-error">person_remove</div>
+            <div class="metric-num">3.2%</div>
+            <div class="metric-label">Drop-off Rate</div>
+            <div class="metric-trend down"><span class="icon" style="font-size:14px;">priority_high</span>Critical</div>
+          </div>
+        </div>
+        <!-- Wait Time Chart -->
+        <div class="chart-section">
+          <div class="chart-card">
+            <h3>Wait Time Trend</h3>
+            <p>Daily fluctuations this week</p>
+            <div class="chart-bars" id="chart-bars">
+              <!-- rendered by JS -->
+            </div>
+            <div style="display:flex;gap:6px;margin-top:8px;">
+              <div style="flex:1;text-align:center;font-size:0.6rem;font-weight:700;color:var(--on-surface-variant);">Mon</div>
+              <div style="flex:1;text-align:center;font-size:0.6rem;font-weight:700;color:var(--on-surface-variant);">Tue</div>
+              <div style="flex:1;text-align:center;font-size:0.6rem;font-weight:700;color:var(--on-surface-variant);">Wed</div>
+              <div style="flex:1;text-align:center;font-size:0.6rem;font-weight:700;color:var(--primary);">Thu</div>
+              <div style="flex:1;text-align:center;font-size:0.6rem;font-weight:700;color:var(--on-surface-variant);">Fri</div>
+              <div style="flex:1;text-align:center;font-size:0.6rem;font-weight:700;color:var(--on-surface-variant);">Sat</div>
+              <div style="flex:1;text-align:center;font-size:0.6rem;font-weight:700;color:var(--on-surface-variant);">Sun</div>
+            </div>
+          </div>
+        </div>
+        <!-- Drop-off causes donut -->
+        <div class="donut-section">
+          <div class="donut-card">
+            <div class="donut-wrap">
+              <svg viewBox="0 0 90 90" width="90" height="90">
+                <!-- Donut chart segments -->
+                <circle cx="45" cy="45" r="32" fill="none" stroke="var(--surface-container-high)" stroke-width="14"/>
+                <!-- 64% blue -->
+                <circle cx="45" cy="45" r="32" fill="none" stroke="var(--primary)" stroke-width="14"
+                  stroke-dasharray="128.7 72.3" stroke-dashoffset="32.1" stroke-linecap="round"/>
+                <!-- 22% yellow -->
+                <circle cx="45" cy="45" r="32" fill="none" stroke="var(--tertiary-fixed-dim)" stroke-width="14"
+                  stroke-dasharray="44.2 156.8" stroke-dashoffset="-96.6" stroke-linecap="round"/>
+                <!-- 14% green -->
+                <circle cx="45" cy="45" r="32" fill="none" stroke="var(--secondary-container)" stroke-width="14"
+                  stroke-dasharray="28.1 172.9" stroke-dashoffset="-140.8" stroke-linecap="round"/>
+              </svg>
+              <div class="donut-center">
+                <span class="num">3.2%</span>
+                <span class="lbl">Drop-off</span>
+              </div>
+            </div>
+            <div class="donut-legend">
+              <div class="legend-item"><div class="legend-dot" style="background:var(--primary);"></div><span class="legend-label">Wait &gt; 30m</span><span class="legend-pct">64%</span></div>
+              <div class="legend-item"><div class="legend-dot" style="background:var(--tertiary-fixed-dim);"></div><span class="legend-label">Tech Issues</span><span class="legend-pct">22%</span></div>
+              <div class="legend-item"><div class="legend-dot" style="background:var(--secondary-container);"></div><span class="legend-label">Self Checkout</span><span class="legend-pct">14%</span></div>
+            </div>
+          </div>
+        </div>
+        <!-- Insight -->
+        <div class="insight-card">
+          <span class="icon">insights</span>
+          <p>Optimize staff allocation during <strong>5PM–7PM</strong> to reduce the primary drop-off segment by up to 40%.</p>
+        </div>
+        <!-- Peak hour bar -->
+        <div class="chart-section" style="padding-bottom:24px;">
+          <div class="chart-card">
+            <h3>Peak Hour Distribution</h3>
+            <p>Average hourly footfall density</p>
+            <div id="peak-chart" style="display:flex;align-items:flex-end;gap:4px;height:60px;margin-top:12px;"></div>
+            <div style="display:flex;justify-content:space-between;margin-top:6px;">
+              <span style="font-size:0.58rem;color:var(--on-surface-variant);font-weight:600;">08:00</span>
+              <span style="font-size:0.58rem;color:var(--on-surface-variant);font-weight:600;">12:00</span>
+              <span style="font-size:0.6rem;color:var(--primary);font-weight:700;">14:00 PEAK</span>
+              <span style="font-size:0.58rem;color:var(--on-surface-variant);font-weight:600;">18:00</span>
+              <span style="font-size:0.58rem;color:var(--on-surface-variant);font-weight:600;">20:00</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast notification -->
+    <div id="toast"></div>
+
+  </div><!-- /phone -->
+</div><!-- /app-shell -->
+
+<script>
+  /* ============================
+     NAVIGATION SYSTEM
+  ============================ */
+  let currentPage = 'onboarding';
+  let history = [];
+
+  function navigate(pageId) {
+    const current = document.getElementById('page-' + currentPage);
+    const next    = document.getElementById('page-' + pageId);
+    if (!next || current === next) return;
+
+    current.classList.remove('active');
+    current.classList.add('slide-back');
+    setTimeout(() => current.classList.remove('slide-back'), 350);
+
+    next.classList.add('active');
+    history.push(currentPage);
+    currentPage = pageId;
+  }
+
+  function setNav(btn) {
+    const nav = btn.closest('.bottom-nav');
+    nav.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  /* ============================
+     TAB SWITCHERS
+  ============================ */
+  function switchLoginTab(tab) {
+    document.getElementById('tab-login').classList.toggle('active', tab === 'login');
+    document.getElementById('tab-signup').classList.toggle('active', tab === 'signup');
+    document.getElementById('login-form').style.display  = tab === 'login'  ? 'flex' : 'none';
+    document.getElementById('signup-form').style.display = tab === 'signup' ? 'flex' : 'none';
+  }
+
+  function switchMyQueuesTab(tab) {
+    document.getElementById('mq-tab-active').classList.toggle('active', tab === 'active');
+    document.getElementById('mq-tab-history').classList.toggle('active', tab === 'history');
+    document.getElementById('mq-active').style.display  = tab === 'active'  ? 'block' : 'none';
+    document.getElementById('mq-history').style.display = tab === 'history' ? 'block' : 'none';
+  }
+
+  function switchOwnerTab(btn, section) {
+    btn.closest('.owner-nav').querySelectorAll('.owner-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function setTimeFilter(btn) {
+    btn.closest('.time-filter').querySelectorAll('.time-chip').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  /* ============================
+     TOAST
+  ============================ */
+  let toastTimer;
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  /* ============================
+     CHART RENDERING
+  ============================ */
+  function renderCharts() {
+    // Wait time bar chart
+    const bars = document.getElementById('chart-bars');
+    if (bars) {
+      const data = [22, 14, 12, 20, 18, 15, 10];
+      const max  = Math.max(...data);
+      bars.innerHTML = data.map((v, i) => `
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;">
+          <span style="font-size:0.65rem;font-weight:700;color:${i===3?'var(--primary)':'var(--on-surface-variant)'};">${v}m</span>
+          <div style="width:100%;height:${Math.round(v/max*60)}px;border-radius:6px 6px 0 0;background:${i===3?'linear-gradient(180deg,var(--primary-container),var(--primary))':'var(--surface-container-high)'};"></div>
+        </div>`).join('');
+    }
+
+    // Peak hour chart
+    const peak = document.getElementById('peak-chart');
+    if (peak) {
+      const pdata = [20,25,35,50,65,90,100,85,75,60,50,30];
+      const pmax  = Math.max(...pdata);
+      peak.innerHTML = pdata.map((v, i) => `
+        <div style="flex:1;height:${Math.round(v/pmax*60)}px;border-radius:4px 4px 0 0;background:${i===6?'linear-gradient(180deg,var(--primary-container),var(--primary))':'var(--surface-container-high)'};"></div>`).join('');
+    }
+
+    // QR Code canvas
+    const canvas = document.getElementById('qr-canvas');
+    if (canvas) {
+      drawQR(canvas);
+    }
+  }
+
+  function drawQR(canvas) {
+    const ctx = canvas.getContext('2d');
+    const size = 140;
+    const cell = size / 14;
+    ctx.clearRect(0, 0, size, size);
+
+    // Generate pseudo-random QR-like pattern
+    const seed = 42;
+    function rand(i) { return ((Math.sin(i * seed) * 10000) % 1 + 1) % 1; }
+
+    // Fixed corner squares (QR markers)
+    function drawMarker(x, y) {
+      ctx.fillStyle = '#1b1b1d';
+      ctx.fillRect(x*cell, y*cell, 7*cell, 7*cell);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect((x+1)*cell, (y+1)*cell, 5*cell, 5*cell);
+      ctx.fillStyle = '#1b1b1d';
+      ctx.fillRect((x+2)*cell, (y+2)*cell, 3*cell, 3*cell);
+    }
+    drawMarker(0, 0);
+    drawMarker(7, 0);
+    drawMarker(0, 7);
+
+    // Data cells
+    for (let row = 0; row < 14; row++) {
+      for (let col = 0; col < 14; col++) {
+        const inMarker = (row < 7 && col < 7) || (row < 7 && col >= 7) || (row >= 7 && col < 7);
+        if (!inMarker) {
+          if (rand(row * 14 + col) > 0.45) {
+            ctx.fillStyle = '#1b1b1d';
+            const r = cell * 0.15;
+            ctx.beginPath();
+            ctx.roundRect(col*cell + 1, row*cell + 1, cell - 2, cell - 2, r);
+            ctx.fill();
+          }
+        }
+      }
+    }
+  }
+
+  /* ============================
+     INIT
+  ============================ */
+  window.addEventListener('load', () => {
+    renderCharts();
+    // Animate progress bar on queue status
+    setTimeout(() => {
+      const fill = document.querySelector('.progress-fill');
+      if (fill) fill.style.width = '25%';
+    }, 500);
+  });
+
+  /* Block default gestures inside phone */
+  document.getElementById('phone').addEventListener('touchmove', e => {
+    if (!e.target.closest('.page-scroll')) e.preventDefault();
+  }, { passive: false });
+</script>
+</body>
+</html>

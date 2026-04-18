@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>QueueFlow - Skip the Line</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "tertiary-fixed": "#ffe08b",
+                    "secondary-fixed-dim": "#53e16f",
+                    "inverse-surface": "#303032",
+                    "surface-container-high": "#eae7ea",
+                    "surface-tint": "#005bc1",
+                    "on-secondary-fixed": "#002107",
+                    "surface-dim": "#dcd9dc",
+                    "on-primary": "#ffffff",
+                    "surface": "#fcf8fb",
+                    "outline-variant": "#c1c6d7",
+                    "on-secondary-container": "#00732a",
+                    "surface-variant": "#e4e2e4",
+                    "surface-container-lowest": "#ffffff",
+                    "primary-container": "#0070eb",
+                    "on-surface-variant": "#414755",
+                    "on-background": "#1b1b1d",
+                    "surface-container-low": "#f6f3f5",
+                    "surface-container": "#f0edef",
+                    "on-tertiary-fixed": "#241a00",
+                    "outline": "#717786",
+                    "primary-fixed": "#d8e2ff",
+                    "on-secondary": "#ffffff",
+                    "inverse-primary": "#adc6ff",
+                    "on-tertiary-fixed-variant": "#584400",
+                    "tertiary-fixed-dim": "#f1c100",
+                    "tertiary": "#745b00",
+                    "error-container": "#ffdad6",
+                    "on-error-container": "#93000a",
+                    "secondary": "#006e28",
+                    "on-tertiary": "#ffffff",
+                    "secondary-container": "#6ffb85",
+                    "inverse-on-surface": "#f3f0f2",
+                    "on-error": "#ffffff",
+                    "tertiary-container": "#d0a600",
+                    "primary-fixed-dim": "#adc6ff",
+                    "background": "#fcf8fb",
+                    "on-primary-container": "#fefcff",
+                    "primary": "#0058bc",
+                    "on-surface": "#1b1b1d",
+                    "secondary-fixed": "#72fe88",
+                    "on-tertiary-container": "#4f3d00",
+                    "on-secondary-fixed-variant": "#00531c",
+                    "error": "#ba1a1a",
+                    "surface-bright": "#fcf8fb",
+                    "surface-container-highest": "#e4e2e4",
+                    "on-primary-fixed": "#001a41",
+                    "on-primary-fixed-variant": "#004493"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "fontFamily": {
+                    "headline": ["Inter"],
+                    "body": ["Inter"],
+                    "label": ["Inter"]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        body { font-family: 'Inter', sans-serif; }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .bg-mesh-gradient {
+            background-color: #fcf8fb;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(0, 88, 188, 0.05) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(0, 110, 40, 0.03) 0px, transparent 50%);
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-on-surface min-h-screen flex flex-col overflow-x-hidden">
+<!-- Top Navigation Anchor (Suppressed based on Transactional Rule but Logo present for branding) -->
+<header class="fixed top-0 w-full z-50 bg-[#fcf8fb]/80 backdrop-blur-xl flex items-center justify-between px-6 py-5">
+<div class="text-xl font-bold text-[#1b1b1d] tracking-tight">QueueFlow</div>
+<div class="flex items-center gap-2">
+<span class="text-on-surface-variant text-sm font-medium">English</span>
+<span class="material-symbols-outlined text-on-surface-variant text-lg">language</span>
+</div>
+</header>
+<main class="flex-grow flex flex-col items-center justify-center px-6 pt-24 pb-12 bg-mesh-gradient">
+<!-- Hero Illustration Area (Asymmetric Layout) -->
+<div class="relative w-full max-w-lg mb-12 flex justify-center">
+<!-- Background Decorative Shape -->
+<div class="absolute -top-10 -right-10 w-64 h-64 bg-primary-container/10 rounded-full blur-3xl"></div>
+<div class="absolute -bottom-10 -left-10 w-48 h-48 bg-secondary-container/10 rounded-full blur-3xl"></div>
+<!-- Hero Image -->
+<div class="relative z-10 w-full aspect-square rounded-[3rem] overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.05)] bg-surface-container-lowest">
+<img alt="Stylized 3D render of a futuristic digital queue with avatars interacting with floating mobile screens in a clean airy space" class="w-full h-full object-cover" data-alt="Stylized 3D render of people in a digital queue using mobile phones in a bright airy modern space with soft pastel lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCsI8cfXloogjy_OYam_DLWfWJKPJo4xss5UkhTas4GrVFwVeXJPPgxBk-sj4YilGnD-nhupyugJRr_-M1QGsOP1HNewtpxEBS8Nvd5mN8yxpUDIwf1Gl_CtpJO7p8BzIPFTwS7GGVZtQjN8e1v9hRsFw1rtptnst0khCpbyFVanWW5xrsgye_PlenbS17DxTVjjaL71aFi-mXH476AQN5WTTpT7AqUaLQ_AjU2L13JVIaUqVMNxxWLxGDDhEkJa9ZpgR2nimmn9NQ"/>
+<!-- Floating Glass Card (Tactile Element) -->
+<div class="absolute bottom-6 right-6 left-6 p-4 bg-white/60 backdrop-blur-md rounded-2xl border border-white/40 flex items-center gap-4">
+<div class="w-10 h-10 rounded-full bg-secondary flex items-center justify-center">
+<span class="material-symbols-outlined text-white" style="font-variation-settings: 'FILL' 1;">done_all</span>
+</div>
+<div>
+<div class="text-[10px] font-bold tracking-widest text-secondary uppercase">You're Next</div>
+<div class="text-xs font-semibold text-on-surface">Proceed to Counter 04</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Content Area -->
+<div class="max-w-md w-full text-center md:text-left">
+<h1 class="font-headline text-[2.5rem] md:text-[3.5rem] leading-[1.1] font-extrabold text-on-surface tracking-tighter mb-4">
+                Skip the Line. <br/>
+<span class="text-primary bg-gradient-to-r from-primary to-primary-container bg-clip-text text-transparent">Join Digitally.</span>
+</h1>
+<p class="font-body text-lg md:text-xl text-on-surface-variant leading-relaxed mb-10 max-w-sm mx-auto md:mx-0">
+                Scan, join queue, and track your wait in real-time. Experience the freedom of time.
+            </p>
+<!-- CTA Cluster -->
+<div class="flex flex-col gap-4 w-full sm:flex-row sm:max-w-xs md:max-w-none">
+<button class="group flex-1 py-4 px-8 bg-primary rounded-full flex items-center justify-center gap-3 shadow-[0_12px_40px_0_rgba(0,88,188,0.2)] hover:shadow-[0_12px_40px_0_rgba(0,88,188,0.3)] active:scale-95 transition-all duration-200">
+<span class="font-headline text-on-primary font-semibold text-lg">Get Started</span>
+<span class="material-symbols-outlined text-on-primary group-hover:translate-x-1 transition-transform">arrow_forward</span>
+</button>
+</div>
+<!-- Secondary Link (Bento-lite card for vendor onboarding) -->
+<div class="mt-8 pt-8 flex items-center justify-center md:justify-start gap-4">
+<div class="h-[1px] flex-grow bg-surface-container-highest max-w-[40px]"></div>
+<button class="flex items-center gap-2 group">
+<span class="font-body text-on-surface-variant hover:text-primary transition-colors">I’m a Stall Owner</span>
+<div class="w-8 h-8 rounded-full bg-surface-container-low flex items-center justify-center group-hover:bg-primary/10 transition-colors">
+<span class="material-symbols-outlined text-sm text-on-surface-variant group-hover:text-primary">storefront</span>
+</div>
+</button>
+</div>
+</div>
+</main>
+<!-- Contextual Details Section (Bento Grid Style) -->
+<section class="px-6 py-16 bg-surface-container-low">
+<div class="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6">
+<!-- Bento Item 1 -->
+<div class="bg-surface-container-lowest p-8 rounded-[2rem] flex flex-col justify-between aspect-square md:aspect-auto">
+<div class="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center mb-6">
+<span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 1;">qr_code_scanner</span>
+</div>
+<div>
+<h3 class="font-headline text-xl font-bold mb-2">Instant Entry</h3>
+<p class="text-on-surface-variant text-sm leading-relaxed">No apps needed. Simply scan any vendor QR code to secure your place in line.</p>
+</div>
+</div>
+<!-- Bento Item 2 (Asymmetric Tall) -->
+<div class="bg-primary p-8 rounded-[2rem] flex flex-col justify-between text-on-primary md:row-span-2">
+<div>
+<div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center mb-6">
+<span class="material-symbols-outlined text-white" style="font-variation-settings: 'FILL' 1;">notifications_active</span>
+</div>
+<h3 class="font-headline text-2xl font-bold mb-3">Live Progress</h3>
+<p class="text-on-primary/80 text-sm leading-relaxed">Get pinged when your turn is approaching. Grab a coffee, window shop, or just relax.</p>
+</div>
+<div class="mt-8 pt-8 border-t border-white/10">
+<div class="text-[4rem] font-black leading-none opacity-20">99.9%</div>
+<div class="font-label text-[10px] tracking-widest uppercase mt-2">Accuracy Rate</div>
+</div>
+</div>
+<!-- Bento Item 3 -->
+<div class="bg-surface-container-lowest p-8 rounded-[2rem] flex flex-col justify-between aspect-square md:aspect-auto">
+<div class="w-12 h-12 rounded-2xl bg-secondary/10 flex items-center justify-center mb-6">
+<span class="material-symbols-outlined text-secondary" style="font-variation-settings: 'FILL' 1;">analytics</span>
+</div>
+<div>
+<h3 class="font-headline text-xl font-bold mb-2">Smart Estimates</h3>
+<p class="text-on-surface-variant text-sm leading-relaxed">AI-powered wait times based on live stall performance and traffic.</p>
+</div>
+</div>
+<!-- Bento Item 4 -->
+<div class="bg-surface-container-highest/40 p-8 rounded-[2rem] flex items-center justify-between col-span-1 md:col-span-2">
+<div class="flex items-center gap-4">
+<div class="flex -space-x-3">
+<img class="w-10 h-10 rounded-full border-2 border-surface shadow-sm" data-alt="Portrait of a diverse young person" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCsEx_M3WZ4FbQnQObeBNJUaFG2McXdjZ0vVDxRiMJYleUzyEO5WYbTu-IMaP8xIYmciZ7K94yIa-cQVeXdDkhQeHviAsbSegnWo6kJJKxowsDBbxRb4LSODlSYTSBD_JBk7rVBfRa4rq0PclvwsMNGw_z9G49ZBO3fePQAsBtAxERqEJ87iDm4xDE926ug5RZRU6ftvomEzKX1e7TNBxYehv5kTUTNJqbUztgLnzMq0a4urK97MF26ir3P25VExHHktexT5kOqTfQ"/>
+<img class="w-10 h-10 rounded-full border-2 border-surface shadow-sm" data-alt="Portrait of a smiling professional man" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAtxW8lD6q6b-7NmIMcf-iRY5VdORFd-pZEYJKOsJqpEJhSEYNYdzuQguY3dqcdPqeGJo4A9K2l5mRN6Bq3RHoUq3rgnISxE27TBOQchtnXKp13ausGlTKL0MvJs55ckO0cC2raXzEaA0Z7a31TAeLr3ibGzkXATMdAd4DYgnkw_ie3RX3RlcVzEZ3pw_239vUIFj-zaNNHG9NO9R9I3qo76eBrGyWcgD2T81SurVx64nbGWGLAt00P5HjEbTX7UiGIrO3ZiL7sOTk"/>
+<img class="w-10 h-10 rounded-full border-2 border-surface shadow-sm" data-alt="Portrait of a young woman laughing" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBjhEffu2a1TbsK5Xbz6UKXLS1p5vcsjhv5Qe-zItc9Yc1JNsyZpHzrtXAfM7-3wNCwaql4pzz4Tt58c2ny7q1-cwDn_gs8JZddknJXDoeGZOSwzknnOYLo5ONXSOGdSWIfLiqEOL09P33uNMEOvw0CtDhwE17LHJYdlPXPmCfye116CiN9WSEeLrWGkVodgJFswieqwUUnyZfvo0rVQbNxHV5J2gSSVeYv1Kcvhq5eI9Ad4sIPng78gt2ah7scYk4RIPTZxG63PJs"/>
+</div>
+<p class="text-sm font-medium text-on-surface">Joined by 2k+ users today</p>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant">trending_up</span>
+</div>
+</div>
+</section>
+<!-- Footer Meta -->
+<footer class="px-6 py-8 flex flex-col md:flex-row items-center justify-between gap-4 border-t border-surface-container">
+<p class="text-xs text-on-surface-variant font-medium uppercase tracking-[0.1em]">© 2024 QueueFlow Protocol</p>
+<div class="flex gap-6">
+<a class="text-xs text-on-surface-variant hover:text-primary transition-colors" href="#">Privacy</a>
+<a class="text-xs text-on-surface-variant hover:text-primary transition-colors" href="#">Terms</a>
+<a class="text-xs text-on-surface-variant hover:text-primary transition-colors" href="#">Help</a>
+</div>
+</footer>
+<!-- Suppressed BottomNavBar (Hidden on Onboarding) -->
+</body></html>
