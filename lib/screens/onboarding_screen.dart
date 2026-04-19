@@ -152,9 +152,7 @@ class OnboardingScreen extends StatelessWidget {
                       type: ButtonType.ghost,
                       isFullWidth: true,
                       onPressed: () {
-                        // owner route not fully implemented in html, default to simple navigation
-                        // for mockup we push to login as well
-                        Navigator.pushNamed(context, '/login');
+                        Navigator.pushNamed(context, '/owner-login');
                       },
                     ),
                     const SizedBox(height: 8),

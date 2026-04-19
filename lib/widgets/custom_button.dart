@@ -4,7 +4,7 @@ enum ButtonType { primary, secondary, ghost, surface, danger }
 
 class CustomButton extends StatefulWidget {
   final String text;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   final ButtonType type;
   final IconData? icon;
   final bool isFullWidth;
@@ -14,7 +14,7 @@ class CustomButton extends StatefulWidget {
   const CustomButton({
     super.key,
     required this.text,
-    required this.onPressed,
+    this.onPressed,
     this.type = ButtonType.primary,
     this.icon,
     this.isFullWidth = false,
@@ -59,45 +59,62 @@ class _CustomButtonState extends State<CustomButton>
     Gradient? gradient;
 
     final theme = Theme.of(context).colorScheme;
+    final isDisabled = widget.onPressed == null;
 
     switch (widget.type) {
       case ButtonType.primary:
-        gradient = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [theme.primaryContainer, theme.primary],
-        );
-        textColor = theme.onPrimary;
-        shadows = [
-          BoxShadow(
-            color: const Color(0x0a1b1b1d),
-            blurRadius: 40,
-            offset: const Offset(0, 12),
-          ),
-        ];
+        if (isDisabled) {
+          bgColor = theme.onSurface.withOpacity(0.12);
+          textColor = theme.onSurface.withOpacity(0.38);
+        } else {
+          gradient = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [theme.primaryContainer, theme.primary],
+          );
+          textColor = theme.onPrimary;
+          shadows = [
+            const BoxShadow(
+              color: Color(0x0a1b1b1d),
+              blurRadius: 40,
+              offset: Offset(0, 12),
+            ),
+          ];
+        }
         break;
       case ButtonType.secondary:
-        bgColor = theme.secondaryContainer;
-        textColor = theme.onSecondaryContainer;
+        bgColor = isDisabled
+            ? theme.onSurface.withOpacity(0.12)
+            : theme.secondaryContainer;
+        textColor =
+            isDisabled ? theme.onSurface.withOpacity(0.38) : theme.onSecondaryContainer;
         break;
       case ButtonType.ghost:
         bgColor = Colors.transparent;
-        textColor = theme.primary;
+        textColor =
+            isDisabled ? theme.onSurface.withOpacity(0.38) : theme.primary;
         break;
       case ButtonType.surface:
         bgColor = const Color(0xffffffff);
-        textColor = theme.onSurface;
-        shadows = [
-          BoxShadow(
-            color: const Color(0x0f1b1b1d),
-            blurRadius: 16,
-            offset: const Offset(0, 2),
-          ),
-        ];
+        textColor =
+            isDisabled ? theme.onSurface.withOpacity(0.38) : theme.onSurface;
+        if (!isDisabled) {
+          shadows = [
+            const BoxShadow(
+              color: Color(0x0f1b1b1d),
+              blurRadius: 16,
+              offset: Offset(0, 2),
+            ),
+          ];
+        } else {
+          bgColor = theme.onSurface.withOpacity(0.05);
+        }
         break;
       case ButtonType.danger:
-        bgColor = theme.errorContainer;
-        textColor = theme.error;
+        bgColor = isDisabled
+            ? theme.onSurface.withOpacity(0.12)
+            : theme.errorContainer;
+        textColor = isDisabled ? theme.onSurface.withOpacity(0.38) : theme.error;
         break;
     }
 
@@ -122,12 +139,14 @@ class _CustomButtonState extends State<CustomButton>
     );
 
     return GestureDetector(
-      onTapDown: (_) => _controller.forward(),
+      onTapDown: (_) => isDisabled ? null : _controller.forward(),
       onTapUp: (_) {
-        _controller.reverse();
-        widget.onPressed();
+        if (!isDisabled) {
+          _controller.reverse();
+          widget.onPressed!();
+        }
       },
-      onTapCancel: () => _controller.reverse(),
+      onTapCancel: () => isDisabled ? null : _controller.reverse(),
       child: ScaleTransition(
         scale: _scaleAnimation,
         child: Container(
