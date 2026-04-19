@@ -22,7 +22,7 @@ class AppState extends ChangeNotifier {
   static final AppState _instance = AppState._internal();
   factory AppState() => _instance;
   AppState._internal() {
-    _startAutoServeTimer();
+    _initializeQueue();
   }
 
   // ─── Credentials ─────────────────────────────────────────
@@ -39,7 +39,7 @@ class AppState extends ChangeNotifier {
     if (user != null && user['password'] == password) {
       loggedInUser = username.toLowerCase();
       loggedInRole = user['role'];
-      notifyListeners();
+      _initializeQueue();
       return user['role'];
     }
     return null; // invalid
@@ -48,7 +48,7 @@ class AppState extends ChangeNotifier {
   void logout() {
     loggedInUser = null;
     loggedInRole = null;
-    notifyListeners();
+    _initializeQueue();
   }
 
   // ─── Stalls ──────────────────────────────────────────────
@@ -90,25 +90,35 @@ class AppState extends ChangeNotifier {
 
   // ─── Queue Data ───────────────────────────────────────────
   // 8 people ahead of Raj, Raj at position 9
-  final List<QueuePerson> _queue = [
-    QueuePerson(id: 'p1', name: 'James L.', type: 'Tech Support', position: 1),
-    QueuePerson(id: 'p2', name: 'Priya K.', type: 'Takeaway', position: 2),
-    QueuePerson(id: 'p3', name: 'Mike S.', type: 'Bulk Order', position: 3),
-    QueuePerson(id: 'p4', name: 'Anita R.', type: 'General Query', position: 4),
-    QueuePerson(id: 'p5', name: 'Tom H.', type: 'VIP Support', position: 5),
-    QueuePerson(id: 'p6', name: 'Sara M.', type: 'Normal', position: 6),
-    QueuePerson(id: 'p7', name: 'Dev P.', type: 'Takeaway', position: 7),
-    QueuePerson(id: 'p8', name: 'Lina C.', type: 'General Query', position: 8),
-    QueuePerson(id: 'raj', name: 'Raj Sharma', type: 'Tech Support', position: 9),
-  ];
+  List<QueuePerson> _queue = [];
+  List<QueuePerson> _servedTickets = [];
+  bool rajJoined = false;
 
-  final List<QueuePerson> _servedTickets = [
-    QueuePerson(id: 'h1', name: 'Rahul V.', type: 'Dine-in', position: 0, status: 'served'),
-    QueuePerson(id: 'h2', name: 'Sophia G.', type: 'Tech Support', position: 0, status: 'served'),
-    QueuePerson(id: 'h3', name: 'Kevin B.', type: 'Takeaway', position: 0, status: 'served'),
-  ];
+  void _initializeQueue() {
+    _autoServeTimer?.cancel();
+    _startAutoServeTimer();
 
-  bool rajJoined = true; // Raj is pre-joined for demo
+    _queue = [
+      QueuePerson(id: 'p1', name: 'James L.', type: 'Tech Support', position: 1),
+      QueuePerson(id: 'p2', name: 'Priya K.', type: 'Takeaway', position: 2),
+      QueuePerson(id: 'p3', name: 'Mike S.', type: 'Bulk Order', position: 3),
+      QueuePerson(id: 'p4', name: 'Anita R.', type: 'General Query', position: 4),
+      QueuePerson(id: 'p5', name: 'Tom H.', type: 'VIP Support', position: 5),
+      QueuePerson(id: 'p6', name: 'Sara M.', type: 'Normal', position: 6),
+      QueuePerson(id: 'p7', name: 'Dev P.', type: 'Takeaway', position: 7),
+      QueuePerson(id: 'p8', name: 'Lina C.', type: 'General Query', position: 8),
+      QueuePerson(id: 'raj', name: 'Raj Sharma', type: 'Tech Support', position: 9),
+    ];
+
+    _servedTickets = [
+      QueuePerson(id: 'h1', name: 'Rahul V.', type: 'Dine-in', position: 0, status: 'served'),
+      QueuePerson(id: 'h2', name: 'Sophia G.', type: 'Tech Support', position: 0, status: 'served'),
+      QueuePerson(id: 'h3', name: 'Kevin B.', type: 'Takeaway', position: 0, status: 'served'),
+    ];
+
+    rajJoined = true; // Raj is pre-joined for demo
+    notifyListeners();
+  }
 
   List<QueuePerson> get waitingQueue =>
       _queue.where((p) => p.status == 'waiting').toList()
@@ -144,7 +154,7 @@ class AppState extends ChangeNotifier {
   Timer? _autoServeTimer;
 
   void _startAutoServeTimer() {
-    _autoServeTimer = Timer.periodic(const Duration(seconds: 150), (_) {
+    _autoServeTimer = Timer.periodic(const Duration(seconds: 60), (_) {
       serveNext(auto: true);
     });
   }
