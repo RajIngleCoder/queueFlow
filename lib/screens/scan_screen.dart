@@ -57,8 +57,10 @@ class _ScanScreenState extends State<ScanScreen> with SingleTickerProviderStateM
             ),
             
             Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
+              child: Center(
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
                     'SCAN QR CODE',
@@ -86,21 +88,26 @@ class _ScanScreenState extends State<ScanScreen> with SingleTickerProviderStateM
                           child: AnimatedBuilder(
                             animation: _scanController,
                             builder: (context, child) {
-                              return Positioned(
-                                top: 22 + (_scanController.value * 176), // 10% to 90% approx
-                                left: 8,
-                                right: 8,
-                                child: Opacity(
-                                  opacity: _scanController.value < 0.1 || _scanController.value > 0.9 ? 0.0 : 1.0,
-                                  child: Container(
-                                    height: 2,
-                                    decoration: BoxDecoration(
-                                      gradient: LinearGradient(
-                                        colors: [
-                                          Colors.transparent,
-                                          Theme.of(context).colorScheme.primaryContainer,
-                                          Colors.transparent
-                                        ]
+                              return Transform.translate(
+                                offset: Offset(0, 22 + (_scanController.value * 176)),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                                  child: Align(
+                                    alignment: Alignment.topCenter,
+                                    child: Opacity(
+                                      opacity: _scanController.value < 0.1 || _scanController.value > 0.9 ? 0.0 : 1.0,
+                                      child: Container(
+                                        height: 2,
+                                        width: double.infinity,
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            colors: [
+                                              Colors.transparent,
+                                              Theme.of(context).colorScheme.primaryContainer,
+                                              Colors.transparent
+                                            ]
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -142,6 +149,8 @@ class _ScanScreenState extends State<ScanScreen> with SingleTickerProviderStateM
                 ],
               ),
             ),
+            ),
+          ),
             
             // Nearby Detect
             Container(
